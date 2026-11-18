@@ -1,0 +1,182 @@
+// Finansal İşlem Yönetim Sistemi - veritabanı şeması (ayrıntılı anlatım: docs/DATABASE.md)
+//
+// Tasarım ilkeleri:
+//  * Para tutarları Decimal(19,4) -> kayan nokta (float) hatası yok.
+//  * İşlem kayıtları (transactions) ve hesap hareketleri (ledger_entries) silinemez.
+//    Bu kural uygulamaya bırakılmaz, veritabanı trigger'larıyla zorlanır (bkz. migration).
+//  * Her para hareketi çift taraflı kayıt (double-entry) mantığıyla ledger'a yazılır:
+//    bir hesabın bakiyesi her zaman o hesabın ledger kayıtlarının toplamına eşittir.
+
+generator client {
+  provider      = "prisma-client-js"
+  // native: geliştirme makinesi, linux-musl: Docker'daki node:22-alpine imajı
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- Enum'lar
+
+enum AccountStatus {
+  ACTIVE
+  PASSIVE
+
+  @@map("account_status")
+}
+
+enum Currency {
+  TRY
+  USD
+  EUR
+
+  @@map("currency")
+}
+
+enum TransactionType {
+  DEPOSIT // para yükleme
+  WITHDRAWAL // para çekme
+  TRANSFER // hesaplar arası transfer
+
+  @@map("transaction_type")
+}
+
+enum TransactionStatus {
+  PENDING // beklemede
+  SUCCESS // başarılı
+  FAILED // başarısız
+
+  @@map("transaction_status")
+}
+
+enum UserRole {
+  EMPLOYEE // banka çalışanı: tüm müşteriler, tüm işlemler, raporlar
+  CUSTOMER // müşteri: sadece kendi hesapları
+
+  @@map("user_role")
+}
+
+enum EntryDirection {
+  CREDIT // hesaba giriş (+)
+  DEBIT // hesaptan çıkış (-)
+
+  @@map("entry_direction")
+}
+
+// ---------------------------------------------------------------- Tablolar
+
+model Customer {
+  id        String    @id @default(uuid()) @db.Uuid
+  firstName String    @map("first_name") @db.VarChar(100)
+  lastName  String    @map("last_name") @db.VarChar(100)
+  email     String    @unique @db.VarChar(255)
+  phone     String?   @db.VarChar(20)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  accounts  Account[]
+  user      User?
+
+  @@map("customers")
+}
+
+/// Sisteme giriş yapabilen kullanıcı. Müşteri kullanıcıları bir müşteri kaydına bağlıdır;
+/// çalışanların müşteri kaydı yoktur (kural migration'daki CHECK kısıtıyla zorlanır).
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique @db.VarChar(255)
+  /// argon2id hash'i; şifrenin kendisi hiçbir yerde saklanmaz
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  role         UserRole
+  customerId   String?   @unique @map("customer_id") @db.Uuid
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer              Customer?     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  initiatedTransactions Transaction[]
+
+  @@map("users")
+}
+
+model Account {
+  id            String        @id @default(uuid()) @db.Uuid
+  accountNumber String        @unique @map("account_number") @db.VarChar(26)
+  customerId    String        @map("customer_id") @db.Uuid
+  /// Müşterinin hesaba verdiği ad (ör. "Birikim"); sadece hesap sahibine ve çalışanlara gösterilir
+  name          String?       @db.VarChar(40)
+  currency      Currency      @default(TRY)
+  balance       Decimal       @default(0) @db.Decimal(19, 4)
+  status        AccountStatus @default(ACTIVE)
+  /// İyimser kilitleme (optimistic locking) için sürüm numarası
+  version       Int           @default(0)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customer             Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  outgoingTransactions Transaction[] @relation("SourceAccount")
+  incomingTransactions Transaction[] @relation("TargetAccount")
+  ledgerEntries        LedgerEntry[]
+
+  @@index([customerId])
+  @@map("accounts")
+}
+
+model Transaction {
+  id                String            @id @default(uuid()) @db.Uuid
+  /// İnsan tarafından okunabilir benzersiz işlem numarası, örn. TRX-20261118-8F3K2Q9ZLM
+  referenceNo       String            @unique @map("reference_no") @db.VarChar(32)
+  type              TransactionType
+  status            TransactionStatus @default(PENDING)
+  amount            Decimal           @db.Decimal(19, 4)
+  currency          Currency
+  /// Para çıkan hesap (DEPOSIT'te boş)
+  sourceAccountId   String?           @map("source_account_id") @db.Uuid
+  /// Para giren hesap (WITHDRAWAL'da boş)
+  targetAccountId   String?           @map("target_account_id") @db.Uuid
+  description       String?           @db.VarChar(255)
+  /// Başarısız işlemde makine tarafından okunabilir hata kodu, örn. INSUFFICIENT_BALANCE
+  failureCode       String?           @map("failure_code") @db.VarChar(64)
+  failureReason     String?           @map("failure_reason") @db.VarChar(255)
+  /// Aynı isteğin iki kez işlenmesini engelleyen istemci anahtarı (Idempotency-Key header).
+  /// Kullanıcı başına benzersizdir: farklı kullanıcıların anahtarları çakışmaz.
+  idempotencyKey    String?           @map("idempotency_key") @db.VarChar(64)
+  /// Denetim izi: işlemi başlatan kullanıcı (çalışan veya müşteri)
+  initiatedByUserId String?           @map("initiated_by_user_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt       DateTime?         @map("completed_at") @db.Timestamptz(3)
+
+  sourceAccount Account?      @relation("SourceAccount", fields: [sourceAccountId], references: [id], onDelete: Restrict)
+  targetAccount Account?      @relation("TargetAccount", fields: [targetAccountId], references: [id], onDelete: Restrict)
+  initiatedBy   User?         @relation(fields: [initiatedByUserId], references: [id], onDelete: Restrict)
+  ledgerEntries LedgerEntry[]
+
+  @@unique([initiatedByUserId, idempotencyKey])
+  @@index([sourceAccountId, createdAt])
+  @@index([targetAccountId, createdAt])
+  @@index([createdAt])
+  @@index([status])
+  @@map("transactions")
+}
+
+/// Hesap hareket defteri: her başarılı işlem, etkilediği her hesap için bir satır üretir.
+/// Hesap bazlı geçmiş ve raporlar bu tablodan okunur.
+model LedgerEntry {
+  id            String         @id @default(uuid()) @db.Uuid
+  transactionId String         @map("transaction_id") @db.Uuid
+  accountId     String         @map("account_id") @db.Uuid
+  direction     EntryDirection
+  amount        Decimal        @db.Decimal(19, 4)
+  /// Hareket sonrası hesap bakiyesi (ekstre ve denetim için)
+  balanceAfter  Decimal        @map("balance_after") @db.Decimal(19, 4)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  account     Account     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, createdAt])
+  @@index([transactionId])
+  @@map("ledger_entries")
+}
