@@ -1,0 +1,2 @@
+# Konteynerde çalışan shell script'leri Windows'ta da LF satır sonuyla kalmalı
+*.sh text eol=lf

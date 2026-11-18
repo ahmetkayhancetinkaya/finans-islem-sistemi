@@ -1,0 +1,18 @@
+# Bağımlılıklar ve derleme çıktısı
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Ortam değişkenleri (gizli bilgiler asla repoya girmez)
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Loglar ve editör dosyaları
+*.log
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
