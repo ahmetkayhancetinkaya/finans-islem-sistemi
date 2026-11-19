@@ -1,0 +1,40 @@
+{
+  "rootDir": ".",
+  "coverageDirectory": "<rootDir>/coverage",
+  "coverageReporters": ["text-summary", "text", "html", "lcov"],
+  "testTimeout": 60000,
+  "projects": [
+    {
+      "displayName": "unit",
+      "rootDir": ".",
+      "roots": ["<rootDir>/src"],
+      "moduleFileExtensions": ["js", "json", "ts"],
+      "testRegex": "\\.spec\\.ts$",
+      "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+      "testEnvironment": "node",
+      "collectCoverageFrom": ["src/**/*.ts", "!src/**/*.spec.ts", "!src/main.ts"]
+    },
+    {
+      "displayName": "http",
+      "rootDir": ".",
+      "roots": ["<rootDir>/test"],
+      "moduleFileExtensions": ["js", "json", "ts"],
+      "testRegex": "\\.e2e-spec\\.ts$",
+      "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+      "testEnvironment": "node",
+      "collectCoverageFrom": ["src/**/*.ts", "!src/**/*.spec.ts", "!src/main.ts"]
+    },
+    {
+      "displayName": "db",
+      "rootDir": ".",
+      "roots": ["<rootDir>/test"],
+      "moduleFileExtensions": ["js", "json", "ts"],
+      "testRegex": "\\.db-spec\\.ts$",
+      "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+      "testEnvironment": "node",
+      "globalSetup": "<rootDir>/test/db/global-setup.ts",
+      "setupFiles": ["<rootDir>/test/db/setup-env.ts"],
+      "collectCoverageFrom": ["src/**/*.ts", "!src/**/*.spec.ts", "!src/main.ts"]
+    }
+  ]
+}
