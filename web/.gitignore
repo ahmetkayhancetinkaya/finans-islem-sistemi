@@ -1,0 +1,16 @@
+# Nuxt derleme çıktıları
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Bağımlılıklar
+node_modules
+
+# Loglar ve ortam
+*.log
+.env
+.env.*
+!.env.example
