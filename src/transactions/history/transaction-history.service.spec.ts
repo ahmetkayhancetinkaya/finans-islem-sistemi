@@ -89,12 +89,12 @@ describe('TransactionHistoryService', () => {
     expect(prisma.transaction.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         skip: 10,
-        take: 10,
+        take: 11, // limit + 1: fazladan satır varsa sonraki sayfa var demektir
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: expect.objectContaining({ ledgerEntries: { where: { accountId: ME } } }),
       }),
     );
-    expect(result.meta).toEqual({ page: 2, limit: 10, total: 25, totalPages: 3 });
+    expect(result.meta).toEqual({ page: 2, limit: 10, total: 25, totalPages: 3, nextCursor: null });
   });
 
   it('işlemi hesabın bakış açısından gösterir: yön, karşı hesap, işlem sonrası bakiye', async () => {

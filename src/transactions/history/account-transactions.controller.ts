@@ -12,7 +12,7 @@ import { ApiSessionAuth } from '../../auth/api-auth.decorator';
 import { CurrentUser } from '../../auth/decorators';
 import { SessionUser } from '../../auth/session-user';
 import { ErrorResponseDto } from '../../common/dto/error-response.dto';
-import { Paginated } from '../../common/dto/pagination.dto';
+import { KeysetPage } from '../../common/dto/keyset-pagination';
 import { AccountTransactionDto, AccountTransactionListDto } from './dto/account-transaction.dto';
 import { TransactionHistoryQueryDto } from './dto/transaction-history-query.dto';
 import { TransactionHistoryService } from './transaction-history.service';
@@ -42,7 +42,7 @@ export class AccountTransactionsController {
     @Param('accountId', ParseUUIDPipe) accountId: string,
     @Query() query: TransactionHistoryQueryDto,
     @CurrentUser() user: SessionUser,
-  ): Promise<Paginated<AccountTransactionDto>> {
+  ): Promise<KeysetPage<AccountTransactionDto>> {
     await this.access.assertAccountAccess(user, accountId);
     return this.historyService.findByAccount(accountId, query);
   }

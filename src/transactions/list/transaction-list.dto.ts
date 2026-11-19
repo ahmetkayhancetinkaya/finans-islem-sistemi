@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Currency, Transaction, TransactionStatus, TransactionType } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsEnum, IsIn, IsISO8601, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
-import { PageMetaDto, PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { KeysetPageMetaDto, KeysetPaginationQueryDto } from '../../common/dto/keyset-pagination';
 import { formatMoney } from '../../common/utils/money';
 import {
   AMOUNT_FILTER_REGEX,
@@ -13,7 +13,7 @@ import {
 import { AccountPartyDto, AccountPartyRow } from '../dto/account-party.dto';
 
 /** Çalışanın tüm işlemleri filtrelediği liste (GET /transactions). */
-export class TransactionListQueryDto extends PaginationQueryDto {
+export class TransactionListQueryDto extends KeysetPaginationQueryDto {
   @ApiPropertyOptional({ example: '2026-11-01' })
   @IsOptional()
   @IsISO8601({ strict: true })
@@ -138,6 +138,6 @@ export class TransactionListDto {
   @ApiProperty({ type: [TransactionListItemDto] })
   data: TransactionListItemDto[];
 
-  @ApiProperty({ type: PageMetaDto })
-  meta: PageMetaDto;
+  @ApiProperty({ type: KeysetPageMetaDto })
+  meta: KeysetPageMetaDto;
 }

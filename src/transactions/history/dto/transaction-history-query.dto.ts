@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { TransactionStatus, TransactionType } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsEnum, IsIn, IsISO8601, IsOptional, Matches } from 'class-validator';
-import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
+import { KeysetPaginationQueryDto } from '../../../common/dto/keyset-pagination';
 
 export enum TransactionDirection {
   IN = 'IN', // hesaba giren
@@ -21,7 +21,7 @@ export const toArray = ({ value }: { value: unknown }) => {
   return list.map((v) => String(v).trim().toUpperCase()).filter(Boolean);
 };
 
-export class TransactionHistoryQueryDto extends PaginationQueryDto {
+export class TransactionHistoryQueryDto extends KeysetPaginationQueryDto {
   @ApiPropertyOptional({
     example: '2026-11-01',
     description: 'Başlangıç (dahil). Tarih veya tarih-saat, ISO 8601. Saat yoksa UTC gün başı.',

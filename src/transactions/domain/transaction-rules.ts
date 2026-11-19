@@ -2,7 +2,7 @@ import { AccountStatus, Currency, Prisma } from '@prisma/client';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { ErrorCode } from '../../common/exceptions/error-codes';
 
-/** Kilitlenmiş (SELECT ... FOR UPDATE) hesabın iş kuralları için gereken alanları. */
+/** Kilitlenmiş (SELECT ... FOR NO KEY UPDATE) hesabın iş kuralları için gereken alanları. */
 export interface LockedAccount {
   id: string;
   balance: Prisma.Decimal;

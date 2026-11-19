@@ -12,6 +12,9 @@ import { BusinessException } from '../common/exceptions/business.exception';
 import { ErrorCode } from '../common/exceptions/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { REFERENCE_NO_REGEX } from './domain/reference-number';
+import { IdempotencyService } from './idempotency/idempotency.service';
+import { MoneyMovementService } from './movement/money-movement.service';
+import { TransactionRecordService } from './records/transaction-record.service';
 import { TransactionsService } from './transactions.service';
 
 // Gerçek UUID formatında sabit id'ler; sıralama testinde "A" < "B" olacak şekilde.
@@ -43,20 +46,18 @@ function createFakeDb(accounts: Record<string, FakeAccount>) {
   });
 
   const dbTx = {
-    $queryRaw: jest.fn((_sql: TemplateStringsArray, id: string) => {
-      lockOrder.push(id);
-      const acc = state[id];
+    // Tek sorguda kilit: WHERE id = ANY(ids) ORDER BY id FOR NO KEY UPDATE (bulunanlar sırayla döner)
+    $queryRaw: jest.fn((_sql: TemplateStringsArray, ids: string[]) => {
+      lockOrder.push(...ids);
       return Promise.resolve(
-        acc
-          ? [
-              {
-                id,
-                balance: new Prisma.Decimal(acc.balance),
-                status: acc.status,
-                currency: acc.currency,
-              },
-            ]
-          : [],
+        ids
+          .filter((id) => state[id])
+          .map((id) => ({
+            id,
+            balance: new Prisma.Decimal(state[id].balance),
+            status: state[id].status,
+            currency: state[id].currency,
+          })),
       );
     }),
     account: {
@@ -178,7 +179,13 @@ const active = (balance: string, currency: Currency = Currency.TRY): FakeAccount
 describe('TransactionsService', () => {
   const build = (accounts: Record<string, FakeAccount>) => {
     const db = createFakeDb(accounts);
-    const service = new TransactionsService(db.prisma as unknown as PrismaService);
+    const prisma = db.prisma as unknown as PrismaService;
+    const service = new TransactionsService(
+      prisma,
+      new IdempotencyService(prisma),
+      new MoneyMovementService(),
+      new TransactionRecordService(prisma),
+    );
     return { db, service };
   };
 

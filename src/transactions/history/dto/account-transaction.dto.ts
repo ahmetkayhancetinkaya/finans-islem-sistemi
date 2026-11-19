@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Currency, TransactionStatus, TransactionType } from '@prisma/client';
-import { PageMetaDto } from '../../../common/dto/pagination.dto';
+import { KeysetPageMetaDto } from '../../../common/dto/keyset-pagination';
 import { formatMoney } from '../../../common/utils/money';
 import { AccountPartyRow } from '../../dto/account-party.dto';
 import { TransactionWithEntries } from '../../dto/transaction-response.dto';
@@ -132,6 +132,6 @@ export class AccountTransactionListDto {
   @ApiProperty({ type: [AccountTransactionDto] })
   data: AccountTransactionDto[];
 
-  @ApiProperty({ type: PageMetaDto })
-  meta: PageMetaDto;
+  @ApiProperty({ type: KeysetPageMetaDto })
+  meta: KeysetPageMetaDto;
 }

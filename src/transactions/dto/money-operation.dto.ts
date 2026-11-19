@@ -14,7 +14,7 @@ import { isValidIban } from '../../common/utils/iban';
 import { IsMoneyAmount } from '../../common/validators/is-money-amount';
 
 @ValidatorConstraint({ name: 'isIban' })
-class IsIbanConstraint implements ValidatorConstraintInterface {
+export class IsIbanConstraint implements ValidatorConstraintInterface {
   validate(value: unknown): boolean {
     return typeof value === 'string' && isValidIban(value);
   }
@@ -24,7 +24,8 @@ class IsIbanConstraint implements ValidatorConstraintInterface {
   }
 }
 
-const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+export const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
 
 abstract class AmountAndDescription {
   @ApiProperty({

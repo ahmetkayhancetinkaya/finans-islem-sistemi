@@ -17,13 +17,15 @@ import { ApiSessionAuth } from '../auth/api-auth.decorator';
 import { CurrentUser, Roles } from '../auth/decorators';
 import { SessionUser } from '../auth/session-user';
 import { ErrorResponseDto } from '../common/dto/error-response.dto';
-import { Paginated } from '../common/dto/pagination.dto';
+import { KeysetPage } from '../common/dto/keyset-pagination';
 import {
   TransactionListDto,
   TransactionListItemDto,
   TransactionListQueryDto,
 } from './list/transaction-list.dto';
 import { TransactionListService } from './list/transaction-list.service';
+import { BatchTransferService } from './batch/batch-transfer.service';
+import { BatchTransferDto, BatchTransferResultDto } from './dto/batch-transfer.dto';
 import { DepositDto, TransferDto, WithdrawDto } from './dto/money-operation.dto';
 import { TransactionResponseDto } from './dto/transaction-response.dto';
 import { IDEMPOTENCY_HEADER, IdempotencyKey } from './idempotency-key.decorator';
@@ -45,6 +47,7 @@ export class TransactionsController {
   constructor(
     private readonly transactionsService: TransactionsService,
     private readonly listService: TransactionListService,
+    private readonly batchService: BatchTransferService,
     private readonly access: AccessPolicy,
   ) {}
 
@@ -127,6 +130,38 @@ export class TransactionsController {
     return this.respond(res, await this.transactionsService.transfer(dto, key, user.id));
   }
 
+  @Post('batch-transfer')
+  @IdempotencyHeaderDoc
+  @ApiOperation({
+    summary: 'Toplu transfer (çalışan veya kaynak hesabın sahibi)',
+    description:
+      'Bir hesaptan en fazla 100 alıcıya tek seferde (ör. maaş ödemesi). Ya hep ya hiç: bir kalem ' +
+      'bile kurala uymazsa hiçbir para hareket etmez, hata detayında kalemin sırası (itemIndex) ' +
+      'döner ve kalemler FAILED olarak kaydedilir. Her alıcı için ayrı bir TRANSFER işlemi oluşur.',
+  })
+  @ApiCreatedResponse({ type: BatchTransferResultDto })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'Kaynak veya alıcı hesap bulunamadı',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorResponseDto,
+    description:
+      'İş kuralı ihlali (INSUFFICIENT_BALANCE, ACCOUNT_INACTIVE, CURRENCY_MISMATCH, ' +
+      'SAME_ACCOUNT_TRANSFER). Kalemler FAILED olarak kaydedilir.',
+  })
+  async batchTransfer(
+    @Body() dto: BatchTransferDto,
+    @IdempotencyKey() key: string | undefined,
+    @CurrentUser() user: SessionUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<BatchTransferResultDto> {
+    await this.access.assertAccountAccess(user, dto.sourceAccountId);
+    const { result, replayed } = await this.batchService.execute(dto, key, user.id);
+    if (replayed) res.setHeader('Idempotent-Replayed', 'true');
+    return result;
+  }
+
   @Get('reference/:referenceNo')
   @ApiOperation({ summary: 'İşlem numarasıyla işlem detayı' })
   @ApiOkResponse({ type: TransactionResponseDto })
@@ -149,7 +184,7 @@ export class TransactionsController {
       'filtrelenebilir; sayfalı ve sıralanabilir.',
   })
   @ApiOkResponse({ type: TransactionListDto })
-  findAll(@Query() query: TransactionListQueryDto): Promise<Paginated<TransactionListItemDto>> {
+  findAll(@Query() query: TransactionListQueryDto): Promise<KeysetPage<TransactionListItemDto>> {
     return this.listService.find(query);
   }
 
