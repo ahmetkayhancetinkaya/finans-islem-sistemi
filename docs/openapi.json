@@ -1,0 +1,4307 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_check_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Tüm bağımlılıklar çalışıyor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "ok",
+                    "checks": {
+                      "database": "up",
+                      "redis": "up"
+                    },
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "En az bir bağımlılığa ulaşılamıyor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "error",
+                    "checks": {
+                      "database": "up",
+                      "redis": "down"
+                    },
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "description": "Başarılı girişte `fis.sid` oturum çerezi (httpOnly) döner.",
+        "operationId": "AuthController_login_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIALS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACCOUNT_DISABLED veya ROLE_MISMATCH (yanlış sekmeden giriş)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TOO_MANY_LOGIN_ATTEMPTS: 15 dk içinde 5 başarısız deneme",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Giriş yap",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "description": "Müşteri kaydı ve kullanıcı birlikte oluşturulur, kullanıcı otomatik giriş yapar.",
+        "operationId": "AuthController_register_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_REGISTERED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Müşteri olarak kayıt ol",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/register/employee": {
+      "post": {
+        "description": "Davet kodu sunucudaki EMPLOYEE_INVITE_CODE ayarıdır; tanımlı değilse kayıt kapalıdır.",
+        "operationId": "AuthController_registerEmployee_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterEmployeeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "INVALID_INVITE_CODE veya EMPLOYEE_SIGNUP_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "EMAIL_ALREADY_REGISTERED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Banka çalışanı olarak kayıt ol (davet kodu gerekir)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "description": "Oturum sunucu tarafında silinir.",
+        "operationId": "AuthController_logout_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Çıkış yap",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Oturumdaki kullanıcı",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/customers/{customerId}/login": {
+      "post": {
+        "description": "Müşterinin e-postası kullanıcı adı olur; şifreyi çalışan belirler.",
+        "operationId": "CustomerLoginController_create_v1",
+        "parameters": [
+          {
+            "name": "customerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Müşteri bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Müşterinin zaten giriş bilgisi var",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Müşteriye giriş bilgisi tanımla (çalışan)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/customers": {
+      "post": {
+        "operationId": "CustomersController_create_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-posta zaten kayıtlı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Müşteri oluştur (çalışan)",
+        "tags": [
+          "Customers"
+        ]
+      },
+      "get": {
+        "operationId": "CustomersController_findAll_v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ayşe",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Müşterileri listele (çalışan)",
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/api/v1/customers/{id}": {
+      "get": {
+        "operationId": "CustomersController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Müşteri detayı (çalışan veya müşterinin kendisi)",
+        "tags": [
+          "Customers"
+        ]
+      },
+      "patch": {
+        "description": "E-posta değişirse müşterinin giriş e-postası da birlikte güncellenir.",
+        "operationId": "CustomersController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-posta zaten kayıtlı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Müşteri bilgilerini güncelle (çalışan)",
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/api/v1/accounts/lookup": {
+      "get": {
+        "description": "Çalışan hesabın tüm bilgilerini görür. Müşteri, transfer öncesi alıcıyı doğrulamak için sadece para birimini ve maskelenmiş hesap sahibi adını görür.",
+        "operationId": "AccountsController_lookup_v1",
+        "parameters": [
+          {
+            "name": "accountNumber",
+            "required": true,
+            "in": "query",
+            "description": "Boşluklu yazılabilir",
+            "schema": {
+              "example": "TR33 0006 1005 1978 6457 8413 26",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountLookupDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "IBAN ile hesap sorgula",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/v1/accounts/{id}": {
+      "get": {
+        "operationId": "AccountsController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Hesap detayı (çalışan veya hesap sahibi)",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "patch": {
+        "description": "null veya boş metin adı kaldırır.",
+        "operationId": "AccountsController_update_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Hesap adını değiştir (çalışan veya hesap sahibi)",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/v1/accounts/{id}/balance": {
+      "get": {
+        "operationId": "AccountsController_getBalance_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Güncel bakiye (çalışan veya hesap sahibi)",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/v1/accounts/{id}/status": {
+      "patch": {
+        "operationId": "AccountsController_updateStatus_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Hesabı aktif/pasif yap (çalışan)",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/v1/customers/{customerId}/accounts": {
+      "post": {
+        "operationId": "CustomerAccountsController_create_v1",
+        "parameters": [
+          {
+            "name": "customerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Müşteri bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Yeni hesap aç (çalışan veya müşterinin kendisi)",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "get": {
+        "operationId": "CustomerAccountsController_findAll_v1",
+        "parameters": [
+          {
+            "name": "customerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Müşteri bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Müşterinin hesapları (çalışan veya müşterinin kendisi)",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/v1/transactions/deposit": {
+      "post": {
+        "description": "Müşteri sadece kendi hesabına yatırabilir; başkasının hesabı için 404 döner. Çalışan rolü API üzerinden her hesaba yatırabilir (demo verisi ve testler bunu kullanır).",
+        "operationId": "TransactionsController_deposit_v1",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Önerilir. Her yeni işlem için benzersiz bir değer (ör. UUID). Aynı anahtarla tekrar gönderilen istek yeniden işlenmez, ilk sonucu döner (Idempotent-Replayed: true).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hesap bulunamadı (müşteri için: hesap kendisine ait değil)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "İş kuralı ihlali (ACCOUNT_INACTIVE). İşlem FAILED olarak kaydedilir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Hesaba para yükle (çalışan veya hesabın sahibi)",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/withdraw": {
+      "post": {
+        "description": "Müşteri sadece kendi hesabından çekebilir; başkasının hesabı için 404 döner. Çalışan rolü API üzerinden her hesaptan çekebilir.",
+        "operationId": "TransactionsController_withdraw_v1",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Önerilir. Her yeni işlem için benzersiz bir değer (ör. UUID). Aynı anahtarla tekrar gönderilen istek yeniden işlenmez, ilk sonucu döner (Idempotent-Replayed: true).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hesap bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "İş kuralı ihlali (INSUFFICIENT_BALANCE, ACCOUNT_INACTIVE). İşlem FAILED olarak kaydedilir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Hesaptan para çek (çalışan veya hesabın sahibi)",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/transfer": {
+      "post": {
+        "description": "Hedef hesap ID (targetAccountId) veya IBAN (targetAccountNumber) ile verilir. Müşteri sadece kendi hesabından, herhangi bir IBAN'a gönderebilir.",
+        "operationId": "TransactionsController_transfer_v1",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Önerilir. Her yeni işlem için benzersiz bir değer (ör. UUID). Aynı anahtarla tekrar gönderilen istek yeniden işlenmez, ilk sonucu döner (Idempotent-Replayed: true).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hesap bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Aynı istek hâlâ işleniyor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "İş kuralı ihlali (INSUFFICIENT_BALANCE, ACCOUNT_INACTIVE, CURRENCY_MISMATCH, SAME_ACCOUNT_TRANSFER). İşlem FAILED olarak kaydedilir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Para transferi (çalışan veya kaynak hesabın sahibi)",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/batch-transfer": {
+      "post": {
+        "description": "Bir hesaptan en fazla 100 alıcıya tek seferde (ör. maaş ödemesi). Ya hep ya hiç: bir kalem bile kurala uymazsa hiçbir para hareket etmez, hata detayında kalemin sırası (itemIndex) döner ve kalemler FAILED olarak kaydedilir. Her alıcı için ayrı bir TRANSFER işlemi oluşur.",
+        "operationId": "TransactionsController_batchTransfer_v1",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Önerilir. Her yeni işlem için benzersiz bir değer (ör. UUID). Aynı anahtarla tekrar gönderilen istek yeniden işlenmez, ilk sonucu döner (Idempotent-Replayed: true).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchTransferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchTransferResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kaynak veya alıcı hesap bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "İş kuralı ihlali (INSUFFICIENT_BALANCE, ACCOUNT_INACTIVE, CURRENCY_MISMATCH, SAME_ACCOUNT_TRANSFER). Kalemler FAILED olarak kaydedilir.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Toplu transfer (çalışan veya kaynak hesabın sahibi)",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/reference/{referenceNo}": {
+      "get": {
+        "operationId": "TransactionsController_findByReference_v1",
+        "parameters": [
+          {
+            "name": "referenceNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "İşlem numarasıyla işlem detayı",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions": {
+      "get": {
+        "description": "Tarih, tür, durum, para birimi, tutar aralığı ve arama (işlem numarası veya IBAN) ile filtrelenebilir; sayfalı ve sıralanabilir.",
+        "operationId": "TransactionsController_findAll_v1",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Keyset sayfalama: önceki yanıttaki meta.nextCursor. Verilirse page yok sayılır ve toplam kayıt sayılmaz (büyük veride sabit hız).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "DEPOSIT",
+                  "WITHDRAWAL",
+                  "TRANSFER"
+                ]
+              }
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "SUCCESS",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRY",
+                "USD",
+                "EUR"
+              ]
+            }
+          },
+          {
+            "name": "minAmount",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "100.00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxAmount",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "5000.00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "İşlem numarası veya IBAN (kısmi)",
+            "schema": {
+              "example": "TRX-20261118",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "amount"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Tüm işlemler (çalışan)",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/transactions/{id}": {
+      "get": {
+        "operationId": "TransactionsController_findOne_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasyon hatası",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "İşlem detayı",
+        "tags": [
+          "Transactions"
+        ]
+      }
+    },
+    "/api/v1/accounts/{accountId}/transactions": {
+      "get": {
+        "description": "Tarih aralığı, tür, durum, yön ve tutar aralığına göre filtrelenebilir; sayfalı ve sıralanabilir. Başarısız işlemler de listelenir. Örnek: ?startDate=2026-11-01&endDate=2026-11-30&type=TRANSFER&minAmount=100&sortBy=amount&sortOrder=desc",
+        "operationId": "AccountTransactionsController_findAll_v1",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Keyset sayfalama: önceki yanıttaki meta.nextCursor. Verilirse page yok sayılır ve toplam kayıt sayılmaz (büyük veride sabit hız).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Başlangıç (dahil). Tarih veya tarih-saat, ISO 8601. Saat yoksa UTC gün başı.",
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Bitiş (dahil). Sadece tarih verilirse o günün tamamı dahildir (UTC).",
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Bir veya birden fazla tür: ?type=DEPOSIT&type=TRANSFER",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "DEPOSIT",
+                  "WITHDRAWAL",
+                  "TRANSFER"
+                ]
+              }
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "SUCCESS",
+                  "FAILED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "IN: hesaba giren, OUT: hesaptan çıkan",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "IN",
+                "OUT"
+              ]
+            }
+          },
+          {
+            "name": "minAmount",
+            "required": false,
+            "in": "query",
+            "description": "Minimum tutar (dahil)",
+            "schema": {
+              "example": "100.00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxAmount",
+            "required": false,
+            "in": "query",
+            "description": "Maksimum tutar (dahil)",
+            "schema": {
+              "example": "5000.00",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "amount"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountTransactionListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz filtre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hesap bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Hesap bazlı işlem geçmişi",
+        "tags": [
+          "Transaction History"
+        ]
+      }
+    },
+    "/api/v1/reports/summary": {
+      "get": {
+        "description": "Para birimi bazında: başarılı yüklemeler (giriş), çekimler (çıkış), net akış ve transfer hacmi; ayrıca durumlara göre işlem sayıları.",
+        "operationId": "ReportsController_getSummary_v1",
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Başlangıç (dahil), ISO 8601, UTC",
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Bitiş (dahil). Sadece tarih verilirse o günün tamamı dahildir.",
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "Verilmezse tüm para birimleri ayrı ayrı",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRY",
+                "USD",
+                "EUR"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz parametre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Toplam para girişi ve çıkışı",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/periodic": {
+      "get": {
+        "description": "Her dönem için tür bazında hacim ve başarılı/başarısız sayıları. İşlem olmayan dönemler sıfır değerlerle döner. Haftalar pazartesi başlar; tüm dönemler UTC.",
+        "operationId": "ReportsController_getPeriodic_v1",
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Başlangıç (dahil), ISO 8601, UTC",
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Bitiş (dahil). Sadece tarih verilirse o günün tamamı dahildir.",
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "Verilmezse tüm para birimleri ayrı ayrı",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRY",
+                "USD",
+                "EUR"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Tarih verilmezse varsayılan aralık: daily -> son 30 gün, weekly -> son 12 hafta, monthly -> son 12 ay. Bir raporda en fazla 366 dönem olabilir.",
+            "schema": {
+              "default": "daily",
+              "type": "string",
+              "enum": [
+                "daily",
+                "weekly",
+                "monthly"
+              ]
+            }
+          },
+          {
+            "name": "accountId",
+            "required": false,
+            "in": "query",
+            "description": "Sadece bu hesabın işlemleri",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeriodicReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz parametre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "accountId verildi ama hesap yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Günlük, haftalık veya aylık işlem raporu",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/transaction-stats": {
+      "get": {
+        "description": "Genel ve tür bazında başarı oranları, en sık başarısızlık sebepleri.",
+        "operationId": "ReportsController_getTransactionStats_v1",
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Başlangıç (dahil), ISO 8601, UTC",
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Bitiş (dahil). Sadece tarih verilirse o günün tamamı dahildir.",
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "Verilmezse tüm para birimleri ayrı ayrı",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRY",
+                "USD",
+                "EUR"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionStatsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz parametre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Başarılı ve başarısız işlem istatistikleri",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/v1/reports/accounts/{accountId}": {
+      "get": {
+        "description": "Dönem başı/sonu bakiye, toplam giriş/çıkış, hareket türleri ve mutabakat kontrolü (güncel bakiye = tüm ledger hareketlerinin toplamı).",
+        "operationId": "ReportsController_getAccountReport_v1",
+        "parameters": [
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Başlangıç (dahil), ISO 8601, UTC",
+            "schema": {
+              "example": "2026-11-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Bitiş (dahil). Sadece tarih verilirse o günün tamamı dahildir.",
+            "schema": {
+              "example": "2026-11-30",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Geçersiz parametre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED: giriş gerekli",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN: rol yetkisi yok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Hesap bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "fis.sid": []
+          }
+        ],
+        "summary": "Hesap bazlı finansal hareket raporu",
+        "tags": [
+          "Reports"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Finansal İşlem Yönetim Sistemi API",
+    "description": "Müşteri ve hesap yönetimi, para yükleme/çekme/transfer, işlem geçmişi ve raporlama servisleri. Tüm tutarlar string olarak taşınır (\"150.75\"). Hatalar standart bir gövdeyle döner: { statusCode, code, message, details?, path, timestamp }.",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "fis.sid"
+      }
+    },
+    "schemas": {
+      "ErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 404
+          },
+          "code": {
+            "type": "string",
+            "example": "ACCOUNT_NOT_FOUND"
+          },
+          "message": {
+            "type": "string",
+            "example": "Hesap bulunamadı"
+          },
+          "details": {
+            "type": "object",
+            "example": [
+              "email must be an email"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/accounts/0b6f..."
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-18T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "path",
+          "timestamp"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "ayse.yilmaz@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Guvenli123",
+            "format": "password"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "EMPLOYEE",
+              "CUSTOMER"
+            ],
+            "description": "Giriş ekranında seçilen taraf"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "MeCustomerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Ayşe"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Yılmaz"
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName"
+        ]
+      },
+      "MeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "example": "ayse.yilmaz@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "EMPLOYEE",
+              "CUSTOMER"
+            ]
+          },
+          "customer": {
+            "nullable": true,
+            "description": "Çalışanlarda boş",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeCustomerDto"
+              }
+            ]
+          },
+          "lastLoginAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Ayşe",
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Yılmaz",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "example": "ayse.yilmaz@example.com",
+            "maxLength": 255
+          },
+          "phone": {
+            "type": "string",
+            "example": "+905551112233",
+            "description": "Uluslararası formatta, 10-15 hane"
+          },
+          "password": {
+            "type": "string",
+            "example": "Guvenli123",
+            "format": "password",
+            "description": "8-128 karakter, en az bir harf ve bir rakam"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email",
+          "password"
+        ]
+      },
+      "RegisterEmployeeDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "ahmet.calisan@banka.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "Guvenli123",
+            "format": "password",
+            "description": "8-128 karakter, harf ve rakam"
+          },
+          "inviteCode": {
+            "type": "string",
+            "description": "Bankanın verdiği çalışan davet kodu"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "inviteCode"
+        ]
+      },
+      "CreateCustomerLoginDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "example": "Gecici123",
+            "format": "password",
+            "description": "8-128 karakter, harf ve rakam"
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "CreateCustomerDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Ayşe",
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Yılmaz",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "example": "ayse.yilmaz@example.com",
+            "maxLength": 255
+          },
+          "phone": {
+            "type": "string",
+            "example": "+905551112233",
+            "description": "Uluslararası formatta, 10-15 hane"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "email"
+        ]
+      },
+      "CustomerResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "Ayşe"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Yılmaz"
+          },
+          "email": {
+            "type": "string",
+            "example": "ayse.yilmaz@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+905551112233",
+            "nullable": true
+          },
+          "hasLogin": {
+            "type": "boolean",
+            "description": "İnternet bankacılığı giriş bilgisi tanımlı mı"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "firstName",
+          "lastName",
+          "email",
+          "hasLogin",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PageMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 57
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ]
+      },
+      "CustomerListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateCustomerDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Ayşe",
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Yılmaz",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "example": "ayse.yilmaz@example.com",
+            "maxLength": 255
+          },
+          "phone": {
+            "type": "string",
+            "example": "+905551112233",
+            "description": "Uluslararası formatta, 10-15 hane"
+          }
+        }
+      },
+      "AccountLookupDto": {
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "type": "string",
+            "example": "TR129999900000000000000123"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "ownerName": {
+            "type": "string",
+            "example": "Me**** Ka**",
+            "description": "Müşterilere maskelenmiş döner (hesap kendisininse tam ad)"
+          },
+          "isOwn": {
+            "type": "boolean",
+            "description": "Hesap, sorgulayan müşterinin kendisine mi ait"
+          },
+          "accountName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Hesap adı: sadece hesap sahibine ve çalışanlara"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sadece çalışanlara"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Sadece çalışanlara"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PASSIVE"
+            ],
+            "description": "Sadece çalışanlara"
+          }
+        },
+        "required": [
+          "accountNumber",
+          "currency",
+          "ownerName",
+          "isOwn"
+        ]
+      },
+      "AccountResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "TR129999900000000000000123"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Birikim"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "balance": {
+            "type": "string",
+            "example": "1250.50"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PASSIVE"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "accountNumber",
+          "customerId",
+          "currency",
+          "balance",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "BalanceResponseDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "TR129999900000000000000123"
+          },
+          "balance": {
+            "type": "string",
+            "example": "1250.50"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PASSIVE"
+            ]
+          },
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "accountNumber",
+          "balance",
+          "currency",
+          "status",
+          "asOf"
+        ]
+      },
+      "UpdateAccountDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "Tatil birikimi",
+            "description": "Yeni hesap adı; null veya boş metin adı kaldırır"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateAccountStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PASSIVE"
+            ],
+            "example": "PASSIVE"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CreateAccountDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ],
+            "default": "TRY"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "example": "Birikim",
+            "description": "Hesaba verilen ad (isteğe bağlı). Sadece hesap sahibine ve çalışanlara görünür."
+          }
+        }
+      },
+      "DepositDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "150.75",
+            "description": "0'dan büyük, en fazla 2 ondalık hane. Hassasiyet için string önerilir."
+          },
+          "description": {
+            "type": "string",
+            "example": "Kira ödemesi",
+            "maxLength": 255
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Para yüklenecek hesap"
+          }
+        },
+        "required": [
+          "amount",
+          "accountId"
+        ]
+      },
+      "LedgerEntryResponseDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "CREDIT",
+              "DEBIT"
+            ],
+            "description": "CREDIT: hesaba giriş, DEBIT: hesaptan çıkış"
+          },
+          "amount": {
+            "type": "string",
+            "example": "150.75"
+          },
+          "balanceAfter": {
+            "type": "string",
+            "example": "1099.75",
+            "description": "Hareket sonrası hesap bakiyesi"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "direction",
+          "amount",
+          "balanceAfter",
+          "createdAt"
+        ]
+      },
+      "TransactionResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceNo": {
+            "type": "string",
+            "example": "TRX-20261118-8F3K2Q9ZLM"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "WITHDRAWAL",
+              "TRANSFER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESS",
+              "FAILED"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "example": "150.75"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "sourceAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "targetAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "INSUFFICIENT_BALANCE"
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true,
+            "example": "Hesap bakiyesi yetersiz"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "entries": {
+            "description": "İşlemin hesaplara etkisi",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntryResponseDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "referenceNo",
+          "type",
+          "status",
+          "amount",
+          "currency",
+          "createdAt",
+          "entries"
+        ]
+      },
+      "WithdrawDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "150.75",
+            "description": "0'dan büyük, en fazla 2 ondalık hane. Hassasiyet için string önerilir."
+          },
+          "description": {
+            "type": "string",
+            "example": "Kira ödemesi",
+            "maxLength": 255
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Para çekilecek hesap"
+          }
+        },
+        "required": [
+          "amount",
+          "accountId"
+        ]
+      },
+      "TransferDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "150.75",
+            "description": "0'dan büyük, en fazla 2 ondalık hane. Hassasiyet için string önerilir."
+          },
+          "description": {
+            "type": "string",
+            "example": "Kira ödemesi",
+            "maxLength": 255
+          },
+          "sourceAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Paranın çıkacağı hesap"
+          },
+          "targetAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Paranın gireceği hesap (ID). targetAccountNumber ile birlikte verilmez."
+          },
+          "targetAccountNumber": {
+            "type": "string",
+            "example": "TR330006100519786457841326",
+            "description": "Paranın gireceği hesabın IBAN'ı (boşluklu da yazılabilir). targetAccountId yerine."
+          }
+        },
+        "required": [
+          "amount",
+          "sourceAccountId"
+        ]
+      },
+      "BatchTransferItemDto": {
+        "type": "object",
+        "properties": {
+          "targetAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Alıcı hesap (ID) veya targetAccountNumber"
+          },
+          "targetAccountNumber": {
+            "type": "string",
+            "example": "TR330006100519786457841326",
+            "description": "Alıcının IBAN'ı"
+          },
+          "amount": {
+            "type": "string",
+            "example": "15000.00"
+          },
+          "description": {
+            "type": "string",
+            "example": "Kasım maaşı",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "BatchTransferDto": {
+        "type": "object",
+        "properties": {
+          "sourceAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Paranın çıkacağı hesap"
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchTransferItemDto"
+            }
+          }
+        },
+        "required": [
+          "sourceAccountId",
+          "items"
+        ]
+      },
+      "BatchTransferResultDto": {
+        "type": "object",
+        "properties": {
+          "sourceAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "count": {
+            "type": "number",
+            "example": 3
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "45000.00"
+          },
+          "sourceBalanceAfter": {
+            "type": "string",
+            "example": "12500.00",
+            "description": "Toplu transfer sonrası kaynak hesap bakiyesi"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionResponseDto"
+            }
+          }
+        },
+        "required": [
+          "sourceAccountId",
+          "currency",
+          "count",
+          "totalAmount",
+          "sourceBalanceAfter",
+          "transactions"
+        ]
+      },
+      "AccountPartyDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "TR129999900000000000000123"
+          },
+          "ownerName": {
+            "type": "string",
+            "example": "Ayşe Yılmaz"
+          },
+          "accountName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Birikim"
+          }
+        },
+        "required": [
+          "accountId",
+          "accountNumber",
+          "ownerName"
+        ]
+      },
+      "TransactionListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceNo": {
+            "type": "string",
+            "example": "TRX-20261118-8F3K2Q9ZLM"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "WITHDRAWAL",
+              "TRANSFER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESS",
+              "FAILED"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "example": "150.75"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "description": "Yüklemede boş",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountPartyDto"
+              }
+            ]
+          },
+          "target": {
+            "nullable": true,
+            "description": "Çekimde boş",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountPartyDto"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "INSUFFICIENT_BALANCE"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "referenceNo",
+          "type",
+          "status",
+          "amount",
+          "currency",
+          "createdAt"
+        ]
+      },
+      "KeysetPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "nullable": true,
+            "example": 1,
+            "description": "Cursor ile istenince boş"
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "nullable": true,
+            "example": 57,
+            "description": "Toplam kayıt; cursor ile istenince sayılmaz (boş)"
+          },
+          "totalPages": {
+            "type": "number",
+            "nullable": true,
+            "example": 3
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sonraki sayfa için ?cursor= değeri; son sayfadaysa boş"
+          }
+        },
+        "required": [
+          "limit"
+        ]
+      },
+      "TransactionListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionListItemDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/KeysetPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AccountTransactionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "referenceNo": {
+            "type": "string",
+            "example": "TRX-20261118-8F3K2Q9ZLM"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "WITHDRAWAL",
+              "TRANSFER"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCESS",
+              "FAILED"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "IN",
+              "OUT"
+            ],
+            "description": "Bu hesap için giriş mi çıkış mı"
+          },
+          "amount": {
+            "type": "string",
+            "example": "150.75"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "counterpartyAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Transferde karşı hesap; yükleme/çekmede boş"
+          },
+          "counterpartyAccountNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "TR129999900000000000000123",
+            "description": "Transferde karşı hesabın IBAN'ı"
+          },
+          "counterpartyName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Mehmet Kaya",
+            "description": "Transferde karşı hesabın sahibi"
+          },
+          "counterpartyIsOwn": {
+            "type": "boolean",
+            "description": "Karşı hesap, sorgulanan hesabın sahibine mi ait (kendi hesapları arası transfer). Arayüzde \"Mehmet Kaya (Siz)\" olarak gösterilir."
+          },
+          "counterpartyAccountName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Birikim",
+            "description": "Karşı hesabın adı: sadece kendi hesapları arası transferde dolu"
+          },
+          "balanceAfter": {
+            "type": "string",
+            "example": "1099.75",
+            "nullable": true,
+            "description": "İşlem sonrası bu hesabın bakiyesi (sadece başarılı işlemlerde)"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "INSUFFICIENT_BALANCE"
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "referenceNo",
+          "type",
+          "status",
+          "direction",
+          "amount",
+          "currency",
+          "counterpartyIsOwn",
+          "createdAt"
+        ]
+      },
+      "AccountTransactionListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountTransactionDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/KeysetPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ReportRangeDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Dahil. Boşsa başlangıç sınırı yok."
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Hariç. Boşsa bitiş sınırı yok."
+          }
+        }
+      },
+      "VolumeDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 42
+          },
+          "total": {
+            "type": "string",
+            "example": "15250.00"
+          }
+        },
+        "required": [
+          "count",
+          "total"
+        ]
+      },
+      "CurrencySummaryDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "totalInflow": {
+            "type": "string",
+            "example": "50000.00",
+            "description": "Sisteme giren para (başarılı yüklemeler)"
+          },
+          "totalOutflow": {
+            "type": "string",
+            "example": "12000.00",
+            "description": "Sistemden çıkan para (başarılı çekimler)"
+          },
+          "netFlow": {
+            "type": "string",
+            "example": "38000.00",
+            "description": "Giriş - çıkış"
+          },
+          "deposit": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "withdrawal": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "transfer": {
+            "description": "Hesaplar arası transferler (sistem içi hareket)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VolumeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "totalInflow",
+          "totalOutflow",
+          "netFlow",
+          "deposit",
+          "withdrawal",
+          "transfer"
+        ]
+      },
+      "StatusCountsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 120
+          },
+          "success": {
+            "type": "number",
+            "example": 112
+          },
+          "failed": {
+            "type": "number",
+            "example": 7
+          },
+          "pending": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "total",
+          "success",
+          "failed",
+          "pending"
+        ]
+      },
+      "SummaryReportDto": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/ReportRangeDto"
+          },
+          "byCurrency": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencySummaryDto"
+            }
+          },
+          "transactionCounts": {
+            "description": "Tüm durumlardaki işlem sayıları",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatusCountsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "range",
+          "byCurrency",
+          "transactionCounts"
+        ]
+      },
+      "PeriodBucketDto": {
+        "type": "object",
+        "properties": {
+          "periodStart": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-11-17T00:00:00.000Z",
+            "description": "Dönem başlangıcı (UTC)"
+          },
+          "deposit": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "withdrawal": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "transfer": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "successCount": {
+            "type": "number",
+            "example": 25
+          },
+          "failedCount": {
+            "type": "number",
+            "example": 2
+          },
+          "totalCount": {
+            "type": "number",
+            "example": 27,
+            "description": "Tüm durumlar dahil"
+          }
+        },
+        "required": [
+          "periodStart",
+          "deposit",
+          "withdrawal",
+          "transfer",
+          "successCount",
+          "failedCount",
+          "totalCount"
+        ]
+      },
+      "CurrencySeriesDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodBucketDto"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "buckets"
+        ]
+      },
+      "PeriodicReportDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ]
+          },
+          "range": {
+            "$ref": "#/components/schemas/ReportRangeDto"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CurrencySeriesDto"
+            }
+          }
+        },
+        "required": [
+          "period",
+          "range",
+          "series"
+        ]
+      },
+      "TypeStatsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 120
+          },
+          "success": {
+            "type": "number",
+            "example": 112
+          },
+          "failed": {
+            "type": "number",
+            "example": 7
+          },
+          "pending": {
+            "type": "number",
+            "example": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "DEPOSIT",
+              "WITHDRAWAL",
+              "TRANSFER"
+            ]
+          },
+          "successRate": {
+            "type": "string",
+            "example": "93.33",
+            "nullable": true,
+            "description": "Başarılı / (başarılı + başarısız) yüzdesi. Sonuçlanmış işlem yoksa boş."
+          }
+        },
+        "required": [
+          "total",
+          "success",
+          "failed",
+          "pending",
+          "type"
+        ]
+      },
+      "FailureReasonDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "INSUFFICIENT_BALANCE"
+          },
+          "count": {
+            "type": "number",
+            "example": 5
+          }
+        },
+        "required": [
+          "code",
+          "count"
+        ]
+      },
+      "TransactionStatsDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 120
+          },
+          "success": {
+            "type": "number",
+            "example": 112
+          },
+          "failed": {
+            "type": "number",
+            "example": 7
+          },
+          "pending": {
+            "type": "number",
+            "example": 1
+          },
+          "range": {
+            "$ref": "#/components/schemas/ReportRangeDto"
+          },
+          "successRate": {
+            "type": "string",
+            "example": "94.12",
+            "nullable": true
+          },
+          "byType": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TypeStatsDto"
+            }
+          },
+          "failureReasons": {
+            "description": "En sık başarısızlık sebepleri",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailureReasonDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "success",
+          "failed",
+          "pending",
+          "range",
+          "byType",
+          "failureReasons"
+        ]
+      },
+      "AccountInfoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountNumber": {
+            "type": "string",
+            "example": "TR129999900000000000000123"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "TRY",
+              "USD",
+              "EUR"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PASSIVE"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "accountNumber",
+          "currency",
+          "status"
+        ]
+      },
+      "AccountMovementsDto": {
+        "type": "object",
+        "properties": {
+          "deposit": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "withdrawal": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "transferIn": {
+            "$ref": "#/components/schemas/VolumeDto"
+          },
+          "transferOut": {
+            "$ref": "#/components/schemas/VolumeDto"
+          }
+        },
+        "required": [
+          "deposit",
+          "withdrawal",
+          "transferIn",
+          "transferOut"
+        ]
+      },
+      "AccountReportDto": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountInfoDto"
+          },
+          "range": {
+            "$ref": "#/components/schemas/ReportRangeDto"
+          },
+          "openingBalance": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Dönem başı bakiye"
+          },
+          "totalIn": {
+            "type": "string",
+            "example": "2500.00"
+          },
+          "totalOut": {
+            "type": "string",
+            "example": "750.00"
+          },
+          "netChange": {
+            "type": "string",
+            "example": "1750.00",
+            "description": "Giriş - çıkış"
+          },
+          "closingBalance": {
+            "type": "string",
+            "example": "2750.00",
+            "description": "Dönem sonu bakiye = başı + net değişim"
+          },
+          "movements": {
+            "$ref": "#/components/schemas/AccountMovementsDto"
+          },
+          "transactionCounts": {
+            "$ref": "#/components/schemas/StatusCountsDto"
+          },
+          "reconciled": {
+            "type": "boolean",
+            "description": "Mutabakat: hesabın güncel bakiyesi, tüm ledger hareketlerinin toplamına eşit mi? false ise veri tutarsızlığı vardır ve incelenmelidir."
+          }
+        },
+        "required": [
+          "account",
+          "range",
+          "openingBalance",
+          "totalIn",
+          "totalOut",
+          "netChange",
+          "closingBalance",
+          "movements",
+          "transactionCounts",
+          "reconciled"
+        ]
+      }
+    }
+  }
+}
