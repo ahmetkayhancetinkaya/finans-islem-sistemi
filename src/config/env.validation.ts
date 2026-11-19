@@ -63,16 +63,6 @@ export class EnvironmentVariables {
   SESSION_TTL_MINUTES: number = 30;
 
   /**
-   * Çalışan kaydı için bankanın verdiği davet kodu. Tanımlı değilse çalışanlar kendi
-   * kendine kayıt olamaz. Tahmin edilemez ve en az 12 karakter olmalı.
-   */
-  // docker compose'da boş bırakılan değişken "" olarak gelir: tanımsız sayılır (kayıt kapalı)
-  @Transform(({ value }) => (value === '' ? undefined : value))
-  @IsOptional()
-  @MinLength(12, { message: 'EMPLOYEE_INVITE_CODE en az 12 karakter olmalı' })
-  EMPLOYEE_INVITE_CODE?: string;
-
-  /**
    * true: çerez sadece HTTPS üzerinden gönderilir. Sunucuda HTTPS arkasında true olmalı;
    * yerelde (http://localhost) false bırakılır, yoksa tarayıcı çerezi kaydetmez.
    */

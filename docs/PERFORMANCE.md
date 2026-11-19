@@ -6,7 +6,7 @@ aşağıda.
 
 ## Yük testi nasıl çalıştırılır?
 
-`scripts/load-test.ts` kendi verisini kurar: davet koduyla bir çalışan, 20 müşteri/hesap ve
+`scripts/load-test.ts` kendi verisini kurar: bir çalışan, 20 müşteri/hesap ve
 bakiyeler. Yazma senaryoları veritabanına işlem eklediği için **test veritabanına bağlı bir API'ye**
 karşı çalıştırılır (demo verisi kirlenmesin):
 
@@ -15,12 +15,12 @@ npm run build
 PORT=3100 NODE_ENV=production \
 DATABASE_URL=postgresql://finans:finans@127.0.0.1:5432/finans_test \
 REDIS_URL=redis://:finans@127.0.0.1:6379/2 \
-SESSION_SECRET=$(openssl rand -hex 32) EMPLOYEE_INVITE_CODE=yuk-testi-davet-kodu \
+SESSION_SECRET=$(openssl rand -hex 32) \
 RATE_LIMIT_PER_MINUTE=0 REQUEST_TRACING=false LOG_LEVEL=warn \
 node dist/main
 
 # başka bir terminalde
-BASE_URL=http://127.0.0.1:3100/api/v1 INVITE_CODE=yuk-testi-davet-kodu \
+BASE_URL=http://127.0.0.1:3100/api/v1 \
 REQUESTS=1000 CONCURRENCY=50 npx ts-node scripts/load-test.ts
 ```
 

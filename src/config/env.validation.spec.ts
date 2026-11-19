@@ -54,13 +54,4 @@ describe('validateEnv', () => {
       'SESSION_TTL_MINUTES',
     );
   });
-
-  it("boş EMPLOYEE_INVITE_CODE tanımsız sayılır (compose'da boş bırakılabilir)", () => {
-    expect(
-      validateEnv({ ...VALID, EMPLOYEE_INVITE_CODE: '' }).EMPLOYEE_INVITE_CODE,
-    ).toBeUndefined();
-    expect(() => validateEnv({ ...VALID, EMPLOYEE_INVITE_CODE: 'kisa' })).toThrow(
-      'EMPLOYEE_INVITE_CODE',
-    );
-  });
 });

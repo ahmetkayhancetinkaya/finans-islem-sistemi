@@ -13,7 +13,6 @@ export type SecurityEvent =
   | 'session_revoked'
   | 'customer_registered'
   | 'employee_registered'
-  | 'invite_code_rejected'
   | 'customer_login_created';
 
 const WARN_EVENTS = new Set<SecurityEvent>([
@@ -22,12 +21,11 @@ const WARN_EVENTS = new Set<SecurityEvent>([
   'login_disabled_account',
   'login_role_mismatch',
   'session_revoked',
-  'invite_code_rejected',
 ]);
 
 /**
  * Güvenlik olayını yapılandırılmış log satırı olarak yazar. Başarısız/şüpheli olaylar warn,
- * olağan olaylar info seviyesindedir. Şifre, davet kodu gibi değerler asla loga verilmez;
+ * olağan olaylar info seviyesindedir. Şifre ve token gibi değerler asla loga verilmez;
  * e-posta maskelenir (kişisel veri).
  */
 export function securityEvent(event: SecurityEvent, fields: Record<string, unknown> = {}): void {

@@ -1,6 +1,5 @@
 import { Prisma, User, UserRole } from '@prisma/client';
 import { ErrorCode } from '../common/exceptions/error-codes';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
 import { LoginThrottleService } from './login-throttle.service';
@@ -28,10 +27,8 @@ describe('AuthService', () => {
   let throttle: Record<'assertNotLocked' | 'registerFailure' | 'reset', jest.Mock>;
   let service: AuthService;
   let verify: jest.SpyInstance;
-  let config: Record<string, string | undefined>;
 
   beforeEach(() => {
-    config = { EMPLOYEE_INVITE_CODE: 'banka-davet-kodu-2026' };
     prisma = {
       user: {
         findUnique: jest.fn(),
@@ -52,7 +49,6 @@ describe('AuthService', () => {
     service = new AuthService(
       prisma as unknown as PrismaService,
       throttle as unknown as LoginThrottleService,
-      { get: jest.fn(() => config.EMPLOYEE_INVITE_CODE) } as unknown as ConfigService,
     );
   });
 
@@ -198,13 +194,9 @@ describe('AuthService', () => {
   });
 
   describe('registerEmployee', () => {
-    const dto = {
-      email: 'calisan@banka.com',
-      password: 'Guvenli123',
-      inviteCode: 'banka-davet-kodu-2026',
-    };
+    const dto = { email: 'calisan@banka.com', password: 'Guvenli123' };
 
-    it('doğru davet koduyla EMPLOYEE kullanıcısı oluşturur (müşteri bağlantısı yok)', async () => {
+    it('e-posta ve şifreyle EMPLOYEE kullanıcısı oluşturur (müşteri bağlantısı yok)', async () => {
       const created = await service.registerEmployee(dto, '1.2.3.4');
 
       expect(prisma.user.create.mock.calls[0][0].data).toMatchObject({
@@ -213,25 +205,6 @@ describe('AuthService', () => {
       });
       expect(prisma.user.create.mock.calls[0][0].data.customerId).toBeUndefined();
       expect(created.role).toBe(UserRole.EMPLOYEE);
-    });
-
-    it('yanlış davet kodunda 403 INVALID_INVITE_CODE ve IP başına deneme sayılır', async () => {
-      const error = await service
-        .registerEmployee({ ...dto, inviteCode: 'tahmin' }, '1.2.3.4')
-        .catch((e) => e);
-
-      expect(error.code).toBe(ErrorCode.INVALID_INVITE_CODE);
-      expect(throttle.registerFailure).toHaveBeenCalledWith('1.2.3.4', 'auth:invite');
-      expect(prisma.user.create).not.toHaveBeenCalled();
-    });
-
-    it('davet kodu tanımlı değilse çalışan kaydı tamamen kapalı', async () => {
-      config.EMPLOYEE_INVITE_CODE = undefined;
-
-      const error = await service.registerEmployee(dto, '1.2.3.4').catch((e) => e);
-
-      expect(error.code).toBe(ErrorCode.EMPLOYEE_SIGNUP_DISABLED);
-      expect(prisma.user.create).not.toHaveBeenCalled();
     });
   });
 });

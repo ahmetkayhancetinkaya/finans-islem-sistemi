@@ -174,7 +174,7 @@
     },
     "/api/v1/auth/register/employee": {
       "post": {
-        "description": "Davet kodu sunucudaki EMPLOYEE_INVITE_CODE ayarıdır; tanımlı değilse kayıt kapalıdır.",
+        "description": "E-posta ve şifreyle, ek doğrulama olmadan. Demo amaçlı bilerek açık bırakılmıştır.",
         "operationId": "AuthController_registerEmployee_v1",
         "parameters": [],
         "requestBody": {
@@ -208,16 +208,6 @@
               }
             }
           },
-          "403": {
-            "description": "INVALID_INVITE_CODE veya EMPLOYEE_SIGNUP_DISABLED",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                }
-              }
-            }
-          },
           "409": {
             "description": "EMAIL_ALREADY_REGISTERED",
             "content": {
@@ -229,7 +219,7 @@
             }
           }
         },
-        "summary": "Banka çalışanı olarak kayıt ol (davet kodu gerekir)",
+        "summary": "Banka çalışanı olarak kayıt ol",
         "tags": [
           "Auth"
         ]
@@ -2861,16 +2851,11 @@
             "example": "Guvenli123",
             "format": "password",
             "description": "8-128 karakter, harf ve rakam"
-          },
-          "inviteCode": {
-            "type": "string",
-            "description": "Bankanın verdiği çalışan davet kodu"
           }
         },
         "required": [
           "email",
-          "password",
-          "inviteCode"
+          "password"
         ]
       },
       "CreateCustomerLoginDto": {

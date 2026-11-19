@@ -59,7 +59,7 @@
     "register": {
       "title": "Kayıt ol",
       "customerSubtitle": "Birkaç dakikada müşterimiz olun.",
-      "employeeSubtitle": "Bankanın size verdiği davet koduyla kayıt olun.",
+      "employeeSubtitle": "E-posta ve şifrenizle banka çalışanı olarak kayıt olun.",
       "submit": "Hesap oluştur",
       "hasAccount": "Zaten hesabınız var mı?",
       "toLogin": "Giriş yapın"
@@ -72,13 +72,11 @@
       "phoneOptional": "Telefon (isteğe bağlı)",
       "password": "Şifre",
       "passwordConfirm": "Şifre (tekrar)",
-      "inviteCode": "Davet kodu",
       "showPassword": "Şifreyi göster",
       "hidePassword": "Şifreyi gizle"
     },
     "hints": {
-      "password": "En az 8 karakter; en az bir harf ve bir rakam.",
-      "inviteCode": "Davet kodunu bankanızın sistem yöneticisinden alabilirsiniz."
+      "password": "En az 8 karakter; en az bir harf ve bir rakam."
     }
   },
   "validation": {
@@ -102,8 +100,6 @@
     "ROLE_MISMATCH_CUSTOMER": "Bu bir müşteri hesabı. Lütfen \"Müşteri\" sekmesinden giriş yapın.",
     "ROLE_MISMATCH_EMPLOYEE": "Bu bir banka çalışanı hesabı. Lütfen \"Banka çalışanı\" sekmesinden giriş yapın.",
     "EMAIL_ALREADY_REGISTERED": "Bu e-posta adresi zaten kayıtlı.",
-    "INVALID_INVITE_CODE": "Davet kodu geçersiz.",
-    "EMPLOYEE_SIGNUP_DISABLED": "Çalışan kaydı şu anda kapalı.",
     "INSUFFICIENT_BALANCE": "Hesap bakiyesi yetersiz.",
     "ACCOUNT_INACTIVE": "Hesap pasif durumda.",
     "CURRENCY_MISMATCH": "Farklı para birimli hesaplar arasında transfer yapılamaz.",

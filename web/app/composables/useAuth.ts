@@ -17,7 +17,6 @@ export interface RegisterCustomerInput {
 export interface RegisterEmployeeInput {
   email: string;
   password: string;
-  inviteCode: string;
 }
 
 /** Oturumdaki kullanıcı ve giriş/kayıt/çıkış işlemleri. */

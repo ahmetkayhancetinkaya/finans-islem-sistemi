@@ -6,8 +6,8 @@ import { REDIS_CLIENT, RedisClient } from '../redis/redis.constants';
 
 export const MAX_FAILED_ATTEMPTS = 5;
 
-/** auth:fail -> e-posta başına giriş denemeleri, auth:invite -> IP başına davet kodu denemeleri */
-export type ThrottleScope = 'auth:fail' | 'auth:invite';
+/** auth:fail -> e-posta başına giriş denemeleri */
+export type ThrottleScope = 'auth:fail';
 export const LOCK_SECONDS = 15 * 60;
 
 /**

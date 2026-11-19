@@ -1,18 +1,17 @@
 /**
  * Basit yük testi: API'ye eşzamanlı istekler atar, istek/saniye ve gecikme yüzdeliklerini ölçer.
  *
- * Kendi verisini kurar (davet koduyla bir çalışan, müşteriler, hesaplar, bakiye); mevcut veriye
+ * Kendi verisini kurar (bir çalışan, müşteriler, hesaplar, bakiye); mevcut veriye
  * dokunmaz ama yazma senaryoları veritabanına işlem ekler. Bu yüzden test veritabanına bağlı bir
  * API'ye karşı çalıştırılmalıdır (bkz. docs/PERFORMANCE.md).
  *
- *   BASE_URL=http://127.0.0.1:3100/api/v1 INVITE_CODE=... npx ts-node scripts/load-test.ts
+ *   BASE_URL=http://127.0.0.1:3100/api/v1 npx ts-node scripts/load-test.ts
  *
- * Ortam: BASE_URL, INVITE_CODE, REQUESTS (senaryo başına, varsayılan 1000), CONCURRENCY (50)
+ * Ortam: BASE_URL, REQUESTS (senaryo başına, varsayılan 1000), CONCURRENCY (50)
  */
 import { randomUUID } from 'crypto';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://127.0.0.1:3100/api/v1';
-const INVITE_CODE = process.env.INVITE_CODE ?? '';
 const REQUESTS = Number(process.env.REQUESTS ?? 1000);
 const CONCURRENCY = Number(process.env.CONCURRENCY ?? 50);
 
@@ -110,7 +109,6 @@ async function main(): Promise<void> {
   await expectOk('POST', '/auth/register/employee', {
     email: `yuk-${randomUUID().slice(0, 8)}@test.local`,
     password: 'YukTesti123',
-    inviteCode: INVITE_CODE,
   });
   const accounts: string[] = [];
   for (let i = 0; i < 20; i++) {

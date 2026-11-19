@@ -58,8 +58,6 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:-local-dev-only-session-secret-not-for-production}
       SESSION_TTL_MINUTES: ${SESSION_TTL_MINUTES:-30}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      # Çalışan kaydı için davet kodu; boş bırakılırsa çalışanlar kendi kendine kayıt olamaz
-      EMPLOYEE_INVITE_CODE: ${EMPLOYEE_INVITE_CODE:-}
       # Demo hesapları ve 90 günlük örnek işlem geçmişi (zaten varsa tekrar eklenmez)
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       # İstek akışı paneli: her isteğin backend adımları (guard, validasyon, servis, SQL) arayüzde

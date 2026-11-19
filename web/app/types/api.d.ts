@@ -70,8 +70,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Banka çalışanı olarak kayıt ol (davet kodu gerekir)
-         * @description Davet kodu sunucudaki EMPLOYEE_INVITE_CODE ayarıdır; tanımlı değilse kayıt kapalıdır.
+         * Banka çalışanı olarak kayıt ol
+         * @description E-posta ve şifreyle, ek doğrulama olmadan. Demo amaçlı bilerek açık bırakılmıştır.
          */
         post: operations["AuthController_registerEmployee_v1"];
         delete?: never;
@@ -587,8 +587,6 @@ export interface components {
              * @example Guvenli123
              */
             password: string;
-            /** @description Bankanın verdiği çalışan davet kodu */
-            inviteCode: string;
         };
         CreateCustomerLoginDto: {
             /**
@@ -1331,15 +1329,6 @@ export interface operations {
             };
             /** @description Validasyon hatası */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description INVALID_INVITE_CODE veya EMPLOYEE_SIGNUP_DISABLED */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };

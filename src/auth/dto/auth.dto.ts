@@ -55,7 +55,7 @@ export class RegisterDto extends CreateCustomerDto {
   password: string;
 }
 
-/** Banka çalışanının davet koduyla kaydı. */
+/** Banka çalışanının kaydı. */
 export class RegisterEmployeeDto {
   @ApiProperty({ example: 'ahmet.calisan@banka.com' })
   @Transform(normalizeEmail)
@@ -73,12 +73,6 @@ export class RegisterEmployeeDto {
     message: 'password 8-128 karakter olmalı ve en az bir harf ile bir rakam içermeli',
   })
   password: string;
-
-  @ApiProperty({ description: 'Bankanın verdiği çalışan davet kodu' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(128)
-  inviteCode: string;
 }
 
 /** Çalışanın müşteriye tanımladığı ilk şifre. */

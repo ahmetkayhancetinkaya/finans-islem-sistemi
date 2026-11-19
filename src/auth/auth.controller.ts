@@ -90,15 +90,11 @@ export class AuthController {
   @Public()
   @Post('register/employee')
   @ApiOperation({
-    summary: 'Banka çalışanı olarak kayıt ol (davet kodu gerekir)',
+    summary: 'Banka çalışanı olarak kayıt ol',
     description:
-      'Davet kodu sunucudaki EMPLOYEE_INVITE_CODE ayarıdır; tanımlı değilse kayıt kapalıdır.',
+      'E-posta ve şifreyle, ek doğrulama olmadan. Demo amaçlı bilerek açık bırakılmıştır.',
   })
   @ApiCreatedResponse({ type: MeResponseDto })
-  @ApiForbiddenResponse({
-    type: ErrorResponseDto,
-    description: 'INVALID_INVITE_CODE veya EMPLOYEE_SIGNUP_DISABLED',
-  })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'EMAIL_ALREADY_REGISTERED' })
   async registerEmployee(
     @Body() dto: RegisterEmployeeDto,

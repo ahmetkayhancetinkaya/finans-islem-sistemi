@@ -114,15 +114,22 @@ describe('API validasyonu (e2e)', () => {
       expect(res.body.code).toBe('UNAUTHENTICATED');
     });
 
-    it('çalışan kaydı: davet kodu zorunlu', async () => {
-      const res = await http()
+    it('çalışan kaydı: zayıf şifre ve tanımsız alanlar (ör. eski inviteCode, role) reddedilir', async () => {
+      const weak = await http()
         .post('/api/v1/auth/register/employee')
         .set('x-test-role', 'ANONYMOUS')
-        .send({ email: 'c@banka.com', password: 'Guvenli123' })
+        .send({ email: 'c@banka.com', password: 'kisa' })
         .expect(400);
-      expect(res.body.details).toEqual(
-        expect.arrayContaining([expect.stringContaining('inviteCode')]),
+      expect(weak.body.details).toEqual(
+        expect.arrayContaining([expect.stringContaining('password')]),
       );
+
+      const extra = await http()
+        .post('/api/v1/auth/register/employee')
+        .set('x-test-role', 'ANONYMOUS')
+        .send({ email: 'c@banka.com', password: 'Guvenli123', inviteCode: 'x', role: 'EMPLOYEE' })
+        .expect(400);
+      expect(extra.body.code).toBe('VALIDATION_ERROR');
     });
 
     it('giriş: geçersiz rol değeri reddedilir', async () => {

@@ -276,7 +276,7 @@ Ayrıntılı davranış tablosu: [API.md → Idempotency](API.md#idempotency).
 - **Yapılandırılmış (JSON) loglar:** Üretimde her satır tek bir JSON nesnesidir (`LOG_FORMAT=json`); geliştirmede okunabilir biçim. Log toplama araçları alanlara göre arar.
 - **İstek kimliği:** Her isteğe `X-Request-Id` verilir (geçerliyse gelen kullanılır) ve yanıta eklenir. İstek boyunca yazılan tüm satırlara `requestId` (tracing açıksa `traceId`) eklenir; bir isteğe ait tüm loglar tek aramayla bulunur.
 - **Erişim logu:** Her istek sonunda yöntem, adres (sorgu parametreleri hariç), durum, süre ve kullanıcı.
-- **Güvenlik olayları (`context=Security`):** başarılı/başarısız giriş, giriş kilidi, rol uyuşmazlığı, devre dışı hesap, çıkış, oturum iptali, kayıtlar, hatalı davet kodu. Başarısızlar `warn` seviyesindedir. E-posta maskelenir (`ay***@demo.bank`); şifre, token, davet kodu gibi alanlar logda hiç görünmez.
+- **Güvenlik olayları (`context=Security`):** başarılı/başarısız giriş, giriş kilidi, rol uyuşmazlığı, devre dışı hesap, çıkış, oturum iptali, kayıtlar. Başarısızlar `warn` seviyesindedir. E-posta maskelenir (`ay***@demo.bank`); şifre, token gibi alanlar logda hiç görünmez.
 - **401/403/429** cevapları `access_denied`, beklenmeyen hatalar stack ile `unhandled_error` olarak loglanır.
 
 Hata kodlarının tam listesi: [API.md → Hata kodları](API.md#hata-kodları).
@@ -288,7 +288,7 @@ Hata kodlarının tam listesi: [API.md → Hata kodları](API.md#hata-kodları).
 - **Kaba kuvvet koruması:** Bir e-posta için 15 dakikada 5 başarısız giriş olursa giriş 15 dakika kilitlenir (sayaç Redis'te, tüm API kopyaları ortak görür). Girişte oturum kimliği yenilenir (session fixation koruması).
 - **Varsayılan kapalı:** Global `AuthGuard` her isteği kontrol eder; sadece `@Public()` işaretli endpoint'ler açıktır. Yeni eklenen bir endpoint unutulursa açık değil kapalı kalır. Oturumdaki kullanıcı her istekte veritabanından doğrulanır: devre dışı bırakılan kullanıcı bir sonraki istekte reddedilir.
 - **İki seviyeli yetki:** Rol kontrolü (`@Roles(EMPLOYEE)`: müşteri yönetimi, hesap durumu, tüm işlemler, sistem raporları) ve sahiplik kontrolü (`AccessPolicy`: müşteri sadece kendi hesapları). Müşteri başkasının kaydını istediğinde `404` döner (OWASP API Security: Broken Object Level Authorization).
-- **Tek giriş ekranı, iki taraf:** Girişte seçilen taraf (`role`) hesabın rolüyle eşleşmezse `ROLE_MISMATCH`. Çalışan kaydı bankanın verdiği davet koduyla yapılır (sabit sürede karşılaştırılır, IP başına deneme sınırlı); kod tanımlı değilse çalışan kaydı kapalıdır.
+- **Tek giriş ekranı, iki taraf:** Girişte seçilen taraf (`role`) hesabın rolüyle eşleşmezse `ROLE_MISMATCH`. Çalışan kaydı e-posta ve şifreyle, ek doğrulama olmadan yapılır (demo amaçlı; bkz. bilinen sınırlar).
 - **Denetim izi:** Her işlem, onu başlatan kullanıcıyla kaydedilir (`initiated_by_user_id`, değiştirilemez). Idempotency anahtarları kullanıcı başınadır; bir kullanıcının anahtarı başkasının işlemini döndüremez.
 
 ## 10. Test stratejisi
@@ -349,7 +349,7 @@ Tarayıcı ──(useApi kaydı: dosya, gövde, başlıklar)──► /api/v1/..
 - **Bağlam taşıma:** Span'ler AsyncLocalStorage ile birbirine bağlanır; servis içinden çağrılan her Prisma sorgusu doğru üst adımın altına yerleşir.
 - **SQL ve kolonlar:** Prisma motorunun ürettiği gerçek SQL (`db.query.text`) saklanır, `sql-parser.ts` hangi tablo ve kolonlara dokunulduğunu çıkarır (SELECT listesi, `INSERT` kolonları, `UPDATE SET`, `FOR NO KEY UPDATE`). Parametre değerleri hiç toplanmaz; sadece `$1, $2` yer tutucuları görünür.
 - **Saklama:** Trace'ler bellekte tutulur (son 300 istek, 10 dakika). Harici bir depoya yazılmaz.
-- **Erişim:** Bir trace'i sadece isteği yapan oturum görebilir; başkasının trace kimliğiyle sorgu 404 döner, oturumsuz istek 401. Şifre, token, davet kodu gibi alanlar adımlardan çıkarılır; frontend de gövdedeki bu alanları maskeler.
+- **Erişim:** Bir trace'i sadece isteği yapan oturum görebilir; başkasının trace kimliğiyle sorgu 404 döner, oturumsuz istek 401. Şifre ve token gibi alanlar adımlardan çıkarılır; frontend de gövdedeki bu alanları maskeler.
 - **Sıra önemli:** Prisma'nın SQL span'leri üretmesi için tracing, `PrismaClient` oluşturulmadan önce başlatılır (`main.ts` içinde `NestFactory.create`'ten önce).
 - **Kapatma:** `REQUEST_TRACING=false` iken hiçbir span üretilmez (`withSpan` doğrudan fonksiyonu çağırır), panel de gizlenir. Üretimde kapatılması ya da OTLP ile Jaeger/Tempo gibi bir sisteme yönlendirilmesi önerilir.
 - **Sadece masaüstü:** Panel `matchMedia('(min-width: 1024px)')` ile yalnızca geniş ekranlarda gösterilir; Nuxt UI'ın `UDashboardPanel` bileşeni olduğu için içeriğin üstüne binmez, yanına yerleşir ve genişliği sürüklenerek değiştirilir.
@@ -368,4 +368,5 @@ Kapsamı görevle sınırlı tutmak için bilerek yapılmayanlar:
 | Rapor performansı | Raporlar canlı tablodan hesaplanır | Çok yüksek hacimde günlük özet tabloları veya materialized view |
 | Hesap kapatma | Sadece aktif/pasif | Bakiyesi sıfır olan hesabın kalıcı kapatılması (`CLOSED`) |
 | Gözlemlenebilirlik | JSON loglar (istek kimliği, güvenlik olayları) ve bellekte tutulan istek akışı (son 300 istek) | OTLP ile Jaeger/Tempo'ya trace aktarımı, Prometheus metrikleri, log toplama (Loki/ELK) |
+| Çalışan kaydı | Herkese açık: e-posta ve şifreyle, ek doğrulama olmadan (demo kolaylığı için bilerek). Kendini çalışan olarak kaydeden biri tüm müşterileri ve işlemleri görebilir | Çalışan hesapları yönetici onayıyla veya kurumsal kimlik sistemiyle (SSO) açılır; kendi kendine kayıt kapalıdır |
 | Tek hesaba yoğun yazma | Aynı hesaba gelen işlemler satır kilidiyle sıraya girer (ölçülen: ~85 işlem/sn) | Çok yoğun hesaplar için hareketleri biriktirip toplu yazma veya alt hesaplara bölme |

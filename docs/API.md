@@ -40,7 +40,7 @@ Swagger UI'da her endpoint'i tarayıcıdan deneyebilirsiniz. Bu sayfa, endpoint'
 
 Oturum, `httpOnly` ve `SameSite=Lax` bir çerezle taşınır; oturum verisi Redis'te durur. 30 dakika işlem yapılmazsa oturum düşer. Aynı e-posta için 15 dakika içinde 5 başarısız giriş olursa giriş 15 dakika engellenir (`429`).
 
-| POST | `/auth/register/employee` | Banka çalışanı olarak kayıt (bankanın verdiği davet kodu gerekir) |
+| POST | `/auth/register/employee` | Banka çalışanı olarak kayıt (e-posta ve şifre; demo amaçlı herkese açık) |
 | POST | `/customers/{id}/login` | Çalışan, şubede açılmış müşteriye giriş bilgisi tanımlar |
 
 Girişte opsiyonel `role` alanı gönderilebilir (`CUSTOMER` / `EMPLOYEE`): giriş ekranındaki "Müşteri / Banka çalışanı" seçimi. Hesabın rolü eşleşmezse `403 ROLE_MISMATCH` döner.
@@ -215,8 +215,6 @@ Tüm hatalar aynı gövdeyle döner: `{ statusCode, code, message, details?, pat
 | 403 | `ACCOUNT_DISABLED` | Kullanıcı hesabı devre dışı |
 | 403 | `FORBIDDEN` | Rolün bu işleme yetkisi yok |
 | 403 | `ROLE_MISMATCH` | Yanlış taraftan giriş (müşteri hesabıyla çalışan girişi veya tersi) |
-| 403 | `INVALID_INVITE_CODE` | Çalışan davet kodu geçersiz |
-| 403 | `EMPLOYEE_SIGNUP_DISABLED` | Bu ortamda çalışan kaydı kapalı |
 | 409 | `EMAIL_ALREADY_REGISTERED` | Bu e-posta adresi zaten kayıtlı |
 | 429 | `TOO_MANY_LOGIN_ATTEMPTS` | Çok fazla başarısız giriş; `details.retryAfterSeconds` kadar bekleyin |
 | 404 | `NOT_FOUND` | Adres veya kayıt bulunamadı |

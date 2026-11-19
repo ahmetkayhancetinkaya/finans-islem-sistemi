@@ -454,7 +454,6 @@ Redis kalıcı iş verisi tutmaz; sadece oturumlar ve giriş denemesi sayaçlar�
 |---|---|---|---|
 | `sess:<oturum-id>` | `sess:Dq6vZC…` | Oturumdaki kullanıcı (id, rol) | 30 dakika; her istekte yenilenir |
 | `auth:fail:<e-posta>` | | Hatalı giriş sayacı; 5 hatada giriş geçici olarak kilitlenir | 15 dakika |
-| `auth:invite:<IP>` | | Hatalı çalışan davet kodu sayacı | 15 dakika |
 | `ratelimit:default:<IP>` | | Genel istek sınırı sayacı (IP başına) | 1 dakika |
 
 Uygulama `0` numaralı Redis veritabanını, testler `1` numaralıyı kullanır. Bağlanmak için:

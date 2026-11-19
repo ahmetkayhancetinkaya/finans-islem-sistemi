@@ -300,28 +300,13 @@ describe('Yetkilendirme (gerçek PostgreSQL + Redis)', () => {
         .expect(200);
     });
 
-    it('çalışan kaydı: davet koduyla olur, yanlış kodla olmaz', async () => {
-      const wrong = await ctx
-        .anon()
-        .post('/api/v1/auth/register/employee')
-        .send({
-          email: 'yeni.calisan@banka.test',
-          password: 'Calisan123',
-          inviteCode: 'tahmin-edilen',
-        })
-        .expect(403);
-      expect(wrong.body.code).toBe('INVALID_INVITE_CODE');
-
-      const ok = await ctx
-        .anon()
-        .post('/api/v1/auth/register/employee')
-        .send({
-          email: 'yeni.calisan@banka.test',
-          password: 'Calisan123',
-          inviteCode: 'test-only-invite-code',
-        })
-        .expect(201);
+    it('çalışan kaydı: e-posta ve şifreyle olur, aynı e-postayla ikinci kez olmaz', async () => {
+      const body = { email: 'yeni.calisan@banka.test', password: 'Calisan123' };
+      const ok = await ctx.anon().post('/api/v1/auth/register/employee').send(body).expect(201);
       expect(ok.body).toMatchObject({ role: 'EMPLOYEE', customer: null });
+
+      const again = await ctx.anon().post('/api/v1/auth/register/employee').send(body).expect(409);
+      expect(again.body.code).toBe('EMAIL_ALREADY_REGISTERED');
     });
   });
 });

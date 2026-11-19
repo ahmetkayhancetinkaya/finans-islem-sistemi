@@ -31,7 +31,6 @@ export function loadTestEnv(): void {
   process.env.DATABASE_URL = testDbUrl;
   process.env.REDIS_URL = testRedisUrl;
   process.env.SESSION_SECRET = 'test-only-session-secret-32-characters-long';
-  process.env.EMPLOYEE_INVITE_CODE = 'test-only-invite-code';
 }
 
 function required(name: string): string {

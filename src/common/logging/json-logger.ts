@@ -8,7 +8,7 @@ type Level = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'verbose';
 const ORDER: LogLevel[] = ['fatal', 'error', 'warn', 'log', 'debug', 'verbose'];
 
 /** Hassas olabilecek alanlar log'a hiç yazılmaz */
-const SENSITIVE = /password|token|secret|cookie|authorization|invite/i;
+const SENSITIVE = /password|token|secret|cookie|authorization/i;
 
 /**
  * Yapılandırılmış (JSON) logger: her satır tek bir JSON nesnesidir; Loki, ELK, CloudWatch gibi

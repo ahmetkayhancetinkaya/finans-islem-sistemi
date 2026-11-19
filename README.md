@@ -81,7 +81,7 @@ Tek site, iki taraf: giriş ve kayıt ekranlarında **Müşteri / Banka çalış
   - **Toplu ödeme:** herhangi bir hesaptan (ör. kurum hesabı) birden fazla alıcıya, maaş ödemesi gibi.
   - **Tüm işlemler:** işlem numarasıyla doğrudan sorgulama, işlem numarası veya IBAN ile arama, tarih/tür/durum/para birimi filtreleri, işlem detayı.
   - **Raporlar:** günlük/haftalık/aylık grafik, para birimi bazında özet, başarı oranları, başarısızlık sebepleri.
-- **Çalışan kaydı** bankanın verdiği davet koduyla yapılır (`EMPLOYEE_INVITE_CODE`).
+- **Çalışan kaydı** e-posta ve şifreyle, ek doğrulama olmadan yapılır. Demo amaçlı bilerek açık bırakıldı; gerçek bir bankada çalışan hesapları yönetici onayıyla açılır (bkz. [Bilinen sınırlar](#bilinen-sınırlar)).
 - **Dil:** Türkçe ve İngilizce (sağ üstten), açık ve koyu tema.
 
 Teknik olarak Nuxt 4 (SPA modu), Nuxt UI 4, `@nuxtjs/i18n` ve backend'in OpenAPI şemasından otomatik üretilen TypeScript tipleri kullanılır. Üretimde nginx statik dosyaları sunar ve `/api` isteklerini backend'e yönlendirir; tarayıcı için tek origin olduğundan oturum çerezi sorunsuz çalışır, CORS gerekmez.
@@ -267,4 +267,4 @@ curl -X POST http://localhost:3000/api/v1/transactions/deposit \
 
 ## Bilinen sınırlar
 
-Kur dönüşümü, başka bankalara transfer (EFT/FAST) ve transfer limitleri bu çalışmanın kapsamı dışındadır. Tek bir hesaba saniyede yüzlerce yazma (ör. büyük üye iş yeri) satır kilidi nedeniyle sıraya girer. Ayrıntılar ve geliştirme fikirleri: [ARCHITECTURE.md → Bilinen sınırlar](docs/ARCHITECTURE.md#13-bilinen-sınırlar-ve-geliştirme-fikirleri)
+Kur dönüşümü, başka bankalara transfer (EFT/FAST) ve transfer limitleri bu çalışmanın kapsamı dışındadır. Çalışan kaydı demo kolaylığı için herkese açıktır: kendini çalışan olarak kaydeden biri tüm müşterileri ve işlemleri görebilir. Tek bir hesaba saniyede yüzlerce yazma (ör. büyük üye iş yeri) satır kilidi nedeniyle sıraya girer. Ayrıntılar ve geliştirme fikirleri: [ARCHITECTURE.md → Bilinen sınırlar](docs/ARCHITECTURE.md#13-bilinen-sınırlar-ve-geliştirme-fikirleri)

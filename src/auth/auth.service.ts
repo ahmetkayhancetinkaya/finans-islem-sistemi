@@ -1,7 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { Traced } from '../tracing/traced.decorator';
-import { ConfigService } from '@nestjs/config';
-import { createHash, timingSafeEqual } from 'crypto';
 import { User, UserRole } from '@prisma/client';
 import {
   BusinessException,
@@ -22,7 +20,6 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly throttle: LoginThrottleService,
-    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -129,30 +126,11 @@ export class AuthService {
   }
 
   /**
-   * Banka çalışanının kendi kendine kaydı. Bankanın verdiği davet kodu olmadan kimse kendini
-   * çalışan olarak kaydedemez. Yanlış kod denemeleri IP başına sınırlanır (kod tahmin edilemesin).
+   * Banka çalışanının kendi kendine kaydı: e-posta ve şifreyle, ek doğrulama olmadan.
+   * Demo/portfolyo için bilerek açık bırakılmıştır; gerçek bir bankada çalışan hesapları
+   * yönetici onayıyla veya kurumsal kimlik sistemiyle (SSO) açılır (bkz. ARCHITECTURE.md).
    */
   async registerEmployee(dto: RegisterEmployeeDto, clientIp: string): Promise<User> {
-    const expected = this.config.get<string>('EMPLOYEE_INVITE_CODE');
-    if (!expected) {
-      throw new BusinessException(
-        ErrorCode.EMPLOYEE_SIGNUP_DISABLED,
-        'Çalışan kaydı bu ortamda kapalı',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-
-    await this.throttle.assertNotLocked(clientIp, 'auth:invite');
-    if (!constantTimeEquals(dto.inviteCode, expected)) {
-      await this.throttle.registerFailure(clientIp, 'auth:invite');
-      securityEvent('invite_code_rejected', { ip: clientIp });
-      throw new BusinessException(
-        ErrorCode.INVALID_INVITE_CODE,
-        'Davet kodu geçersiz',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-
     try {
       const user = await this.prisma.user.create({
         data: {
@@ -229,13 +207,4 @@ export class AuthService {
   toSessionUser(user: User): SessionUser {
     return { id: user.id, role: user.role, customerId: user.customerId };
   }
-}
-
-/**
- * Sabit sürede karşılaştırma: normal `===` ilk farklı karakterde durur; cevap süresinden kodun
- * kaç karakterinin doğru olduğu tahmin edilebilir. Önce SHA-256 alınır ki uzunluklar eşit olsun.
- */
-function constantTimeEquals(a: string, b: string): boolean {
-  const digest = (v: string) => createHash('sha256').update(v).digest();
-  return timingSafeEqual(digest(a), digest(b));
 }

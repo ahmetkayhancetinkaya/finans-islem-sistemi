@@ -37,7 +37,6 @@ const schema = computed(() => {
         email: emailRule,
         password,
         passwordConfirm: z.string(),
-        inviteCode: required(128),
       })
       .refine(confirm, { message: t('validation.passwordMatch'), path: ['passwordConfirm'] });
   }
@@ -63,7 +62,6 @@ const state = reactive({
   phone: '',
   password: '',
   passwordConfirm: '',
-  inviteCode: '',
 });
 const loading = ref(false);
 const error = ref<string | null>(null);
@@ -73,11 +71,7 @@ async function onSubmit() {
   error.value = null;
   try {
     if (role.value === 'EMPLOYEE') {
-      await auth.registerEmployee({
-        email: state.email,
-        password: state.password,
-        inviteCode: state.inviteCode,
-      });
+      await auth.registerEmployee({ email: state.email, password: state.password });
     } else {
       await auth.registerCustomer({
         firstName: state.firstName,
@@ -143,15 +137,6 @@ async function onSubmit() {
 
       <UFormField :label="t('auth.fields.passwordConfirm')" name="passwordConfirm">
         <PasswordInput v-model="state.passwordConfirm" autocomplete="new-password" />
-      </UFormField>
-
-      <UFormField
-        v-if="role === 'EMPLOYEE'"
-        :label="t('auth.fields.inviteCode')"
-        name="inviteCode"
-        :help="t('auth.hints.inviteCode')"
-      >
-        <UInput v-model="state.inviteCode" icon="i-lucide-key-round" autocomplete="off" class="w-full" />
       </UFormField>
 
       <UButton type="submit" block size="lg" :loading="loading" :label="t('auth.register.submit')" />

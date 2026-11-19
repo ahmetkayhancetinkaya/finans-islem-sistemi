@@ -59,7 +59,7 @@
     "register": {
       "title": "Sign up",
       "customerSubtitle": "Become a customer in a few minutes.",
-      "employeeSubtitle": "Sign up with the invite code provided by your bank.",
+      "employeeSubtitle": "Sign up as bank staff with your e-mail and password.",
       "submit": "Create account",
       "hasAccount": "Already have an account?",
       "toLogin": "Sign in"
@@ -72,13 +72,11 @@
       "phoneOptional": "Phone (optional)",
       "password": "Password",
       "passwordConfirm": "Confirm password",
-      "inviteCode": "Invite code",
       "showPassword": "Show password",
       "hidePassword": "Hide password"
     },
     "hints": {
-      "password": "At least 8 characters, including a letter and a digit.",
-      "inviteCode": "Ask your bank's system administrator for the invite code."
+      "password": "At least 8 characters, including a letter and a digit."
     }
   },
   "validation": {
@@ -102,8 +100,6 @@
     "ROLE_MISMATCH_CUSTOMER": "This is a customer account. Please sign in from the \"Customer\" tab.",
     "ROLE_MISMATCH_EMPLOYEE": "This is a bank staff account. Please sign in from the \"Bank staff\" tab.",
     "EMAIL_ALREADY_REGISTERED": "This email address is already registered.",
-    "INVALID_INVITE_CODE": "Invalid invite code.",
-    "EMPLOYEE_SIGNUP_DISABLED": "Staff sign-up is currently disabled.",
     "INSUFFICIENT_BALANCE": "Insufficient balance.",
     "ACCOUNT_INACTIVE": "The account is inactive.",
     "CURRENCY_MISMATCH": "Transfers between accounts with different currencies are not allowed.",

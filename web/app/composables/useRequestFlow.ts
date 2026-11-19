@@ -80,7 +80,7 @@ export interface FlowInteraction {
 const MAX_INTERACTIONS = 30;
 /** Tıklamadan sonra bu süre içinde başlayan istekler o tıklamaya bağlanır */
 const CLICK_WINDOW_MS = 2_500;
-const SENSITIVE_KEYS = /password|inviteCode|secret|token/i;
+const SENSITIVE_KEYS = /password|secret|token/i;
 
 let nextId = 1;
 
