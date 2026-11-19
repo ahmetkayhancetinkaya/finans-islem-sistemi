@@ -41,6 +41,7 @@ import {
   RegisterEmployeeDto,
 } from './dto/auth.dto';
 import { SessionUser } from './session-user';
+import { securityEvent } from './security-events';
 import { destroySession, establishSession } from './session.utils';
 
 @ApiTags('Auth')
@@ -114,7 +115,9 @@ export class AuthController {
   @ApiOperation({ summary: 'Çıkış yap', description: 'Oturum sunucu tarafında silinir.' })
   @ApiNoContentResponse()
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    const userId = req.session?.user?.id;
     await destroySession(req);
+    if (userId) securityEvent('logout', { userId });
     res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
   }
 

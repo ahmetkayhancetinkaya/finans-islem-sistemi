@@ -2,6 +2,7 @@ import { plainToInstance, Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   Matches,
@@ -88,6 +89,46 @@ export class EnvironmentVariables {
   @Transform(({ obj }) => obj.REQUEST_TRACING === true || obj.REQUEST_TRACING === 'true')
   @IsBoolean()
   REQUEST_TRACING: boolean = false;
+
+  /**
+   * Genel istek sınırı: IP başına dakikada en fazla bu kadar istek (aşılırsa 429).
+   * Sayaç Redis'te tutulur; birden fazla API kopyası aynı sınırı paylaşır. 0: kapalı.
+   * Testlerde varsayılan olarak kapalıdır (testler tek IP'den çok sayıda istek atar).
+   */
+  // Verilmezse ortama göre varsayılan: rateLimitPerMinute() (testte 0, diğerlerinde 300)
+  @Transform(({ value }: { value: unknown }) => (value === '' ? undefined : value))
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100_000)
+  RATE_LIMIT_PER_MINUTE?: number;
+
+  /**
+   * Log biçimi: json (üretim, log toplama araçları için) veya pretty (geliştirme, okunabilir).
+   * Verilmezse ortama göre varsayılan: logFormat() (üretimde json, diğerlerinde pretty).
+   */
+  @Transform(({ value }: { value: unknown }) => (value === '' ? undefined : value))
+  @IsOptional()
+  @IsIn(['json', 'pretty'])
+  LOG_FORMAT?: 'json' | 'pretty';
+
+  /** En düşük log seviyesi: error, warn, log, debug, verbose. */
+  @IsIn(['error', 'warn', 'log', 'debug', 'verbose'])
+  LOG_LEVEL: 'error' | 'warn' | 'log' | 'debug' | 'verbose' = 'log';
+}
+
+/** Dakikalık genel istek sınırı; 0 kapalı demektir. Testler tek IP'den çok istek attığı için orada kapalı. */
+export function rateLimitPerMinute(
+  env: Pick<EnvironmentVariables, 'NODE_ENV' | 'RATE_LIMIT_PER_MINUTE'>,
+): number {
+  return env.RATE_LIMIT_PER_MINUTE ?? (env.NODE_ENV === NodeEnv.Test ? 0 : 300);
+}
+
+/** Log biçimi: açıkça verilmediyse üretimde json, diğer ortamlarda okunabilir biçim. */
+export function logFormat(
+  env: Pick<EnvironmentVariables, 'NODE_ENV' | 'LOG_FORMAT'>,
+): 'json' | 'pretty' {
+  return env.LOG_FORMAT ?? (env.NODE_ENV === NodeEnv.Production ? 'json' : 'pretty');
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

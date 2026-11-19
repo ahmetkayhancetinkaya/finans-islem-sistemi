@@ -25,8 +25,14 @@ export function setupSession(app: INestApplication): void {
   const client = app.get<RedisClient>(REDIS_CLIENT);
   const ttlMinutes = config.get<number>('SESSION_TTL_MINUTES', 30);
 
-  // nginx gibi bir ters vekil (reverse proxy) arkasında gerçek protokolü (https) görmek için
-  (app.getHttpAdapter().getInstance() as Express).set('trust proxy', 1);
+  // nginx gibi bir ters vekil (reverse proxy) arkasında gerçek istemci IP'sini ve protokolü
+  // (https) görmek için X-Forwarded-* başlıklarına güvenilir; ama sadece özel ağdaki (Docker ağı,
+  // localhost) vekillerden gelirse. İnternetten doğrudan API'ye gelen biri bu başlığı uydurup
+  // istek sınırını (IP başına) atlatamaz.
+  (app.getHttpAdapter().getInstance() as Express).set(
+    'trust proxy',
+    'loopback, linklocal, uniquelocal',
+  );
 
   app.use(
     session({

@@ -13,6 +13,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MeResponseDto, RegisterDto, RegisterEmployeeDto } from './dto/auth.dto';
 import { LoginThrottleService } from './login-throttle.service';
 import { getDummyHash, hashPassword, verifyPassword } from './password';
+import { maskEmail, securityEvent } from './security-events';
 import { SessionUser } from './session-user';
 
 @Traced()
@@ -35,13 +36,24 @@ export class AuthService {
     password: string,
     expectedRole?: UserRole,
   ): Promise<User> {
-    await this.throttle.assertNotLocked(email);
+    try {
+      await this.throttle.assertNotLocked(email);
+    } catch (error) {
+      securityEvent('login_blocked', { email: maskEmail(email) });
+      throw error;
+    }
 
     const user = await this.prisma.user.findUnique({ where: { email } });
     const passwordOk = await verifyPassword(user?.passwordHash ?? (await getDummyHash()), password);
 
     if (!user || !passwordOk) {
-      await this.throttle.registerFailure(email);
+      const attempts = await this.throttle.registerFailure(email);
+      // Log içeride kalır: kullanıcı yok / şifre yanlış ayrımı sadece burada yapılır, cevapta değil
+      securityEvent('login_failed', {
+        email: maskEmail(email),
+        reason: user ? 'wrong_password' : 'unknown_user',
+        attempts,
+      });
       throw new BusinessException(
         ErrorCode.INVALID_CREDENTIALS,
         'E-posta veya şifre hatalı',
@@ -51,6 +63,7 @@ export class AuthService {
 
     // Şifre doğruysa hesap durumunu söylemek güvenlidir.
     if (!user.isActive) {
+      securityEvent('login_disabled_account', { userId: user.id });
       throw new BusinessException(
         ErrorCode.ACCOUNT_DISABLED,
         'Kullanıcı hesabı devre dışı. Lütfen bankanızla iletişime geçin.',
@@ -60,6 +73,7 @@ export class AuthService {
 
     // Doğru şifreyle yanlış sekmeden (müşteri/çalışan) giriş: hangi taraf olduğunu söylemek güvenli.
     if (expectedRole && user.role !== expectedRole) {
+      securityEvent('login_role_mismatch', { userId: user.id, role: user.role, expectedRole });
       throw new BusinessException(
         ErrorCode.ROLE_MISMATCH,
         user.role === UserRole.EMPLOYEE
@@ -71,6 +85,7 @@ export class AuthService {
     }
 
     await this.throttle.reset(email);
+    securityEvent('login_succeeded', { userId: user.id, role: user.role });
     return this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   }
 
@@ -87,7 +102,7 @@ export class AuthService {
     const passwordHash = await hashPassword(password);
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const user = await this.prisma.$transaction(async (tx) => {
         const customer = await tx.customer.create({ data: customerData });
         return tx.user.create({
           data: {
@@ -99,6 +114,8 @@ export class AuthService {
           },
         });
       });
+      securityEvent('customer_registered', { userId: user.id });
+      return user;
     } catch (error) {
       if (isPrismaError(error, PrismaErrorCode.UniqueViolation)) {
         throw new BusinessException(
@@ -128,6 +145,7 @@ export class AuthService {
     await this.throttle.assertNotLocked(clientIp, 'auth:invite');
     if (!constantTimeEquals(dto.inviteCode, expected)) {
       await this.throttle.registerFailure(clientIp, 'auth:invite');
+      securityEvent('invite_code_rejected', { ip: clientIp });
       throw new BusinessException(
         ErrorCode.INVALID_INVITE_CODE,
         'Davet kodu geçersiz',
@@ -136,7 +154,7 @@ export class AuthService {
     }
 
     try {
-      return await this.prisma.user.create({
+      const user = await this.prisma.user.create({
         data: {
           email: dto.email,
           passwordHash: await hashPassword(dto.password),
@@ -144,6 +162,8 @@ export class AuthService {
           lastLoginAt: new Date(),
         },
       });
+      securityEvent('employee_registered', { userId: user.id, ip: clientIp });
+      return user;
     } catch (error) {
       if (isPrismaError(error, PrismaErrorCode.UniqueViolation)) {
         throw new BusinessException(
@@ -167,7 +187,7 @@ export class AuthService {
     }
 
     try {
-      return await this.prisma.user.create({
+      const user = await this.prisma.user.create({
         data: {
           email: customer.email,
           passwordHash: await hashPassword(password),
@@ -175,6 +195,8 @@ export class AuthService {
           customerId: customer.id,
         },
       });
+      securityEvent('customer_login_created', { userId: user.id, customerId });
+      return user;
     } catch (error) {
       if (isPrismaError(error, PrismaErrorCode.UniqueViolation)) {
         throw new BusinessException(

@@ -10,7 +10,19 @@ import { Request, Response } from 'express';
 import { BusinessException } from '../exceptions/business.exception';
 import { withSpan } from '../../tracing/tracer';
 import { ErrorCode } from '../exceptions/error-codes';
-import { isPrismaError, PrismaErrorCode, uniqueViolationTarget } from '../utils/prisma-errors';
+import {
+  isPrismaError,
+  isTransientDbError,
+  PrismaErrorCode,
+  uniqueViolationTarget,
+} from '../utils/prisma-errors';
+
+/** 401, 403 ve 429: uyarı seviyesinde güvenlik olayı olarak loglanır */
+const SECURITY_STATUSES = new Set([
+  HttpStatus.UNAUTHORIZED,
+  HttpStatus.FORBIDDEN,
+  HttpStatus.TOO_MANY_REQUESTS,
+]);
 
 /** Tüm hata cevaplarının ortak şekli. */
 export interface ErrorResponseBody {
@@ -39,9 +51,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (body.statusCode >= 500) {
       this.logger.error(
-        `${request.method} ${request.url} -> ${body.statusCode}`,
+        { msg: 'unhandled_error', method: request.method, path: request.path, code: body.code },
         exception instanceof Error ? exception.stack : String(exception),
       );
+    } else if (SECURITY_STATUSES.has(body.statusCode)) {
+      // Güvenlik açısından anlamlı reddedilmeler: yetkisiz/yasak erişim denemeleri, istek sınırı
+      this.logger.warn({
+        msg: 'access_denied',
+        method: request.method,
+        path: request.path,
+        status: body.statusCode,
+        code: body.code,
+        userId: request.user?.id ?? request.session?.user?.id,
+        ip: request.ip,
+      });
     }
 
     // İstek akışı panelinde: hatanın standart cevaba nasıl çevrildiği
@@ -52,6 +75,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       () => undefined,
     );
 
+    if (body.code === ErrorCode.SERVICE_BUSY) response.setHeader('Retry-After', '1');
     response.status(body.statusCode).json(body);
   }
 
@@ -96,6 +120,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
       };
     }
 
+    // Yük altındaki geçici hatalar (kilit bekleme, havuz dolu, deadlock): 503 + Retry-After,
+    // istemci kısa süre sonra aynı Idempotency-Key ile güvenle tekrar deneyebilir.
+    if (isTransientDbError(exception)) {
+      return {
+        statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+        code: ErrorCode.SERVICE_BUSY,
+        message: 'Sistem şu an yoğun, lütfen birkaç saniye sonra tekrar deneyin',
+        path,
+        timestamp,
+      };
+    }
+
     // Servislerin özel olarak yakalamadığı Prisma hataları için güvenli varsayılanlar.
     if (isPrismaError(exception, PrismaErrorCode.UniqueViolation)) {
       return {
@@ -134,6 +170,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         return ErrorCode.NOT_FOUND;
       case HttpStatus.CONFLICT:
         return ErrorCode.CONFLICT;
+      case HttpStatus.TOO_MANY_REQUESTS:
+        return ErrorCode.TOO_MANY_REQUESTS;
       default:
         return status >= 500 ? ErrorCode.INTERNAL_ERROR : ErrorCode.VALIDATION_ERROR;
     }

@@ -1,5 +1,7 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
+import { requestLoggingMiddleware } from './logging/request-logging.middleware';
 import { TracingValidationPipe } from '../tracing/tracing-validation.pipe';
 import { AllExceptionsFilter } from './filters/all-exceptions.filter';
 
@@ -8,6 +10,12 @@ import { AllExceptionsFilter } from './filters/all-exceptions.filter';
  * kullanır; böylece testler gerçek uygulamayla birebir aynı davranışı görür.
  */
 export function setupApp(app: INestApplication): void {
+  // Güvenlik başlıkları: X-Content-Type-Options, X-Frame-Options, Strict-Transport-Security,
+  // Content-Security-Policy vb. X-Powered-By (Express sürüm bilgisi) kaldırılır.
+  app.use(helmet());
+  // Her isteğe kimlik (X-Request-Id) ve istek sonunda tek satırlık erişim logu
+  app.use(requestLoggingMiddleware);
+
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 

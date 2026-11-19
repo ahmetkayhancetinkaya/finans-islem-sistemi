@@ -1,5 +1,6 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { Public } from '../auth/decorators';
 import { HealthReport, HealthService } from './health.service';
@@ -12,6 +13,7 @@ const EXAMPLE: HealthReport = {
 
 @ApiTags('Health')
 @Public()
+@SkipThrottle() // Docker healthcheck birkaç saniyede bir çağırır: istek sınırına takılmamalı
 @Controller('health')
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}

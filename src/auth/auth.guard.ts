@@ -7,6 +7,7 @@ import { ErrorCode } from '../common/exceptions/error-codes';
 import { ActiveUserService } from './active-user.service';
 import { IS_PUBLIC_KEY, ROLES_KEY } from './decorators';
 import { withSpan } from '../tracing/tracer';
+import { securityEvent } from './security-events';
 import { destroySession } from './session.utils';
 
 /**
@@ -51,6 +52,8 @@ export class AuthGuard implements CanActivate {
 
     const user = await this.activeUsers.resolve(sessionUser.id);
     if (!user) {
+      // Oturum açıkken kullanıcı devre dışı bırakılmış/silinmiş: oturum hemen sonlandırılır
+      securityEvent('session_revoked', { userId: sessionUser.id });
       await destroySession(request);
       throw unauthenticated();
     }
