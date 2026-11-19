@@ -1,0 +1,193 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build ve testler
+    runs-on: ubuntu-latest
+
+    # Migration'ların gerçek bir PostgreSQL'de hatasız uygulandığını doğrulamak için
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: finans
+          POSTGRES_PASSWORD: finans
+          POSTGRES_DB: finans_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finans -d finans_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://finans:finans@localhost:5432/finans_test
+      TEST_DATABASE_URL: postgresql://finans:finans@localhost:5432/finans_test
+      TEST_REDIS_URL: redis://localhost:6379/1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Prisma şemasını doğrula
+        run: npx prisma validate
+
+      - name: Migration'ları uygula
+        run: npx prisma migrate deploy
+
+      - name: Biçim kontrolü
+        run: npx prettier --check "src/**/*.ts" "test/**/*.ts" "scripts/**/*.ts"
+
+      - name: Derle
+        run: npm run build
+
+      - name: Unit testler
+        run: npm test -- --ci
+
+      - name: Integration testleri
+        run: npm run test:e2e -- --ci
+
+      - name: Gerçek veritabanı testleri (eşzamanlılık, trigger'lar, raporlar)
+        run: npm run test:db -- --ci
+
+      - name: OpenAPI dokümanı güncel mi
+        run: |
+          npm run docs:openapi
+          git diff --exit-code docs/openapi.json || (echo "docs/openapi.json güncel değil: 'npm run docs:openapi' çalıştırıp commit'leyin" && exit 1)
+
+  web:
+    name: Frontend (Nuxt) derleme
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Tip kontrolü
+        run: npx nuxt typecheck
+
+      - name: API tipleri backend şemasıyla güncel mi
+        run: |
+          npm run api:types
+          git diff --exit-code app/types/api.d.ts || (echo "web/app/types/api.d.ts güncel değil: 'npm run api:types' çalıştırıp commit'leyin" && exit 1)
+
+      - name: Statik derleme
+        run: npx nuxt generate
+
+  docker:
+    name: Docker Compose duman testi
+    runs-on: ubuntu-latest
+    needs: [test, web]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Uygulamayı ve veritabanını başlat
+        env:
+          EMPLOYEE_INVITE_CODE: ci-only-invite-code
+        run: docker compose up -d --build
+
+      - name: Health endpoint'ini bekle
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/v1/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "API ayağa kalkmadı"; docker compose logs api; exit 1
+
+      - name: Uçtan uca para akışı (çalışan girişiyle)
+        run: |
+          set -euo pipefail
+          API=http://localhost:3000/api/v1
+          JAR=$(mktemp)
+          json() { python3 -c "import sys,json; print(json.load(sys.stdin)$1)"; }
+          post() { curl -fsS -b "$JAR" -c "$JAR" -X POST "$API$1" -H 'Content-Type: application/json' -d "$2"; }
+
+          # Oturumsuz istek reddedilir
+          test "$(curl -s -o /dev/null -w '%{http_code}' $API/customers)" = "401"
+
+          # Davet koduyla çalışan kaydı (oturum çerezi JAR'a yazılır)
+          post /auth/register/employee '{"email":"ci@banka.test","password":"Calisan123","inviteCode":"ci-only-invite-code"}' > /dev/null
+
+          CUSTOMER=$(post /customers '{"firstName":"CI","lastName":"Test","email":"ci@example.com"}' | json "['id']")
+          A=$(post /customers/$CUSTOMER/accounts '{}' | json "['id']")
+          B=$(post /customers/$CUSTOMER/accounts '{}' | json "['id']")
+          post /transactions/deposit "{\"accountId\":\"$A\",\"amount\":\"100.00\"}" > /dev/null
+          post /transactions/transfer "{\"sourceAccountId\":\"$A\",\"targetAccountId\":\"$B\",\"amount\":\"30.25\"}" > /dev/null
+
+          get() { curl -fsS -b "$JAR" "$API$1"; }
+          test "$(get /accounts/$A/balance | json "['balance']")" = "69.75"
+          test "$(get /accounts/$B/balance | json "['balance']")" = "30.25"
+          test "$(get /reports/accounts/$A | json "['reconciled']")" = "True"
+          echo "Uçtan uca akış başarılı"
+
+          # Arayüz (nginx) sayfaları ve /api yönlendirmesi
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/login)" = "200"
+          test "$(curl -fsS http://localhost:8080/api/v1/health | json "['status']")" = "ok"
+          echo "Arayüz ve API yönlendirmesi çalışıyor"
+
+          # İstek akışı paneli: her yanıtta X-Trace-Id, akışta SQL ve derlemede üretilen kod indeksi
+          TRACE=$(curl -fsS -b "$JAR" -D - -o /dev/null "$API/customers?limit=1" | tr -d '\r' | awk 'tolower($1)=="x-trace-id:"{print $2}')
+          test -n "$TRACE"
+          STEPS=$(get /dev/traces/$TRACE)
+          echo "$STEPS" | python3 -c "import sys,json; s=json.load(sys.stdin)['steps']; assert any(x['layer']=='db' for x in s); assert any(x.get('code',{}).get('file','').startswith('src/') for x in s)"
+          echo "İstek akışı (tracing) çalışıyor"
+
+          # Güvenlik başlıkları ve istek kimliği
+          HDR=$(curl -fsS -D - -o /dev/null "$API/health" | tr -d '\r')
+          echo "$HDR" | grep -qi '^x-content-type-options: nosniff'
+          echo "$HDR" | grep -qi '^x-request-id: '
+          ! echo "$HDR" | grep -qi '^x-powered-by'
+
+          # Toplu transfer ve sonrasında mutabakat
+          C=$(post /customers/$CUSTOMER/accounts '{}' | json "['id']")
+          post /transactions/batch-transfer "{\"sourceAccountId\":\"$A\",\"items\":[{\"targetAccountId\":\"$C\",\"amount\":\"9.75\"},{\"targetAccountId\":\"$B\",\"amount\":\"10.00\"}]}" > /dev/null
+          test "$(get /accounts/$A/balance | json "['balance']")" = "50.00"
+          test "$(get /reports/accounts/$A | json "['reconciled']")" = "True"
+          echo "Güvenlik başlıkları ve toplu transfer çalışıyor"
+
+      - name: Loglar
+        if: always()
+        run: docker compose logs
+
+      - name: Temizle
+        if: always()
+        run: docker compose down -v

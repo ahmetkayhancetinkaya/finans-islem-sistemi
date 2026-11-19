@@ -1,0 +1,91 @@
+# Tek komutla arayüz + API + PostgreSQL + Redis:  docker compose up --build
+# Arayüz:  http://localhost:8080
+# API:     http://localhost:3000/api/v1
+# Swagger: http://localhost:3000/docs
+#
+# Not: Varsayılan şifreler sadece yerel geliştirme içindir. Sunucuda proje kökündeki .env dosyasına
+# POSTGRES_PASSWORD, REDIS_PASSWORD ve SESSION_SECRET için güçlü değerler yazın; compose bunları
+# otomatik okur.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-finans}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finans}
+      POSTGRES_DB: ${POSTGRES_DB:-finans}
+    # Sadece bu makineden erişilebilir (127.0.0.1). Sunucuda veritabanı internete açılmaz;
+    # API konteyneri veritabanına Docker'ın iç ağı üzerinden bağlanır.
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # İlk açılışta testler için ayrı bir veritabanı (finans_test) oluşturur
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Oturumlar (session) ve giriş denemesi sayaçları. Veri diske de yazılır (appendonly):
+  # Redis yeniden başlasa bile kullanıcıların oturumu düşmez.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--requirepass', '${REDIS_PASSWORD:-finans}', '--appendonly', 'yes']
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-finans}
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-finans}:${POSTGRES_PASSWORD:-finans}@postgres:5432/${POSTGRES_DB:-finans}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-finans}@redis:6379/0
+      SESSION_SECRET: ${SESSION_SECRET:-local-dev-only-session-secret-not-for-production}
+      SESSION_TTL_MINUTES: ${SESSION_TTL_MINUTES:-30}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Çalışan kaydı için davet kodu; boş bırakılırsa çalışanlar kendi kendine kayıt olamaz
+      EMPLOYEE_INVITE_CODE: ${EMPLOYEE_INVITE_CODE:-}
+      # Demo hesapları ve 90 günlük örnek işlem geçmişi (zaten varsa tekrar eklenmez)
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      # İstek akışı paneli: her isteğin backend adımları (guard, validasyon, servis, SQL) arayüzde
+      # gösterilir. Demo içindir; gerçek bir canlı ortamda false yapın.
+      REQUEST_TRACING: ${REQUEST_TRACING:-true}
+      # IP başına dakikalık genel istek sınırı (0: kapalı); loglar üretimde JSON biçiminde
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+      LOG_LEVEL: ${LOG_LEVEL:-log}
+    ports:
+      - '${API_PORT:-3000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Arayüz: nginx statik dosyaları sunar, /api ve /docs isteklerini api servisine yönlendirir
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
